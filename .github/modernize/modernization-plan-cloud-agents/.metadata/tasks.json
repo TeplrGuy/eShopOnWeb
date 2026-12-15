@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Ordered modernization tasks for eShopOnWeb cloud readiness and security.",
+  "tasks": [
+    {
+      "type": "upgrade",
+      "id": "001-upgrade-dotnet-net10",
+      "description": "Upgrade the ten .NET projects from .NET 8 to .NET 10 LTS after compatibility checks.",
+      "reason": ".NET 8 reached end of support on November 10, 2026.",
+      "requirements": "Addresses the runtime support gap evidenced by all ten projects targeting net8.0 and the App Service Bicep runtime set to 8.0. Evaluate .NET 10 LTS compatibility for APIs, packages, SDK, workloads, OS/CPU architecture, Docker images, CI, and existing hosting before making changes. SDK 10.0.404 is installed in the assessment environment, but the repository currently declares SDK 8.0.x and dotnet --version selected 11.0.100. Update the runtime, SDK selection, build/container/IaC configuration only after compatibility is confirmed. Preserve external behavior and record any blockers rather than assuming a project-file retarget is sufficient.",
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "setupBaseline",
+      "id": "002-setup-baseline",
+      "description": "Capture the current application behavior and test specification before migration work.",
+      "reason": "Behavior must be compared before and after the planned runtime and cloud-readiness changes.",
+      "requirements": "Snapshot the source tree at /home/runner/work/eShopOnWeb/eShopOnWeb/src/ and record representative behavior for the Web application and Public API before code changes. Produce a frozen test specification and an infra-decision table. Use mocked external services because no provisioned Azure test environment or resource identifiers were provided. Record baseline commands, case counts, and failures; do not claim provider-specific SQL behavior from in-memory tests.",
+      "dependencies": []
+    },
+    {
+      "type": "transform",
+      "id": "003-transform-app-configuration",
+      "description": "Externalize cloud-facing settings and endpoint configuration without changing application contracts.",
+      "reason": "The assessment identifies local application settings, environment-variable dependencies, and hardcoded URLs.",
+      "requirements": "Addresses issues: Local application configuration detected; Environment variables dependency detected; Hardcoded URLs detected. Inventory configuration used by Web, Public API, Blazor Admin, and test projects. Move deploy-time non-secret settings and service endpoints to Azure App Configuration while preserving the existing IConfiguration/IOptions contract. Separate production settings from local launch, Docker, and test settings; keep local/test endpoints local. Azure App Configuration is not defined in current Bicep; do not assume it exists or provision it under this task. Do not place secrets in App Configuration or store resource identifiers or connection strings in this plan.",
+      "skills": [
+        {
+          "name": "migration-local-appsettings-azure-app-configuration",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      },
+      "dependencies": [
+        "001-upgrade-dotnet-net10"
+      ]
+    },
+    {
+      "type": "transform",
+      "id": "004-transform-sql-managed-identity",
+      "description": "Prepare the existing SQL data path for Azure using passwordless application identity.",
+      "reason": "SQL connection strings and Docker credentials are present, while repository IaC already defines Azure SQL resources.",
+      "requirements": "Addresses issue: Connection string is detected. Preserve the existing SQL Server/EF Core data contract and use the repository-defined Azure SQL target with managed identity for application access where supported. Remove production database credentials from application configuration; retain only verified non-production fixtures where required. Verify least-privilege identity/database permissions, connection behavior, migrations, and rollback. Do not provision or alter Azure SQL resources as part of this plan.",
+      "skills": [
+        {
+          "name": "migration-azure-sql-database",
+          "location": "builtin"
+        },
+        {
+          "name": "migration-managed-identity",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      },
+      "dependencies": [
+        "003-transform-app-configuration"
+      ]
+    },
+    {
+      "type": "transform",
+      "id": "005-transform-keyvault-secrets-certificates",
+      "description": "Move verified production secrets and certificate/key management to Azure Key Vault.",
+      "reason": "The assessment reports sensitive values and certificate-management dependencies, and existing Web configuration already references Key Vault.",
+      "requirements": "Addresses issues: Hardcoded sensitive data detected; Certificate management dependency detected. Confirm each reported value is a production secret or certificate before changing it; preserve test-only credentials and non-secret fixtures. Move confirmed production secrets and certificate/key handling to Key Vault, preserve token and authentication contracts, and verify identity access for every consuming application. Existing Key Vault configuration is evidenced for Web only; do not assume Public API hosting or permissions exist. No secrets, credentials, or resource identifiers may be recorded in this task.",
+      "skills": [
+        {
+          "name": "migration-azure-keyvault-secret",
+          "location": "builtin"
+        },
+        {
+          "name": "migration-azure-keyvault-certificate",
+          "location": "builtin"
+        },
+        {
+          "name": "migration-managed-identity",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      },
+      "dependencies": [
+        "004-transform-sql-managed-identity"
+      ]
+    },
+    {
+      "type": "transform",
+      "id": "006-transform-distributed-cache",
+      "description": "Make application caching suitable for the existing multi-instance cloud hosting model.",
+      "reason": "The assessment detects in-process data caching in Web and Public API.",
+      "requirements": "Addresses issue: Data caching is detected. Replace local-only cache usage with Azure Cache for Redis only where shared-instance behavior requires it. Preserve cache keys, expiration, invalidation, and security-sensitive session behavior. Confirm the need against the existing App Service scale model before changing service dependencies. Redis is not defined in current Bicep; do not assume it exists or provision it under this task.",
+      "skills": [
+        {
+          "name": "migration-azure-redis-cache",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      },
+      "dependencies": [
+        "005-transform-keyvault-secrets-certificates"
+      ]
+    },
+    {
+      "type": "transform",
+      "id": "007-transform-cloud-requests-and-assets",
+      "description": "Improve production outbound request safety, asynchronous behavior, and static-content readiness.",
+      "reason": "The assessment identifies HTTP access, synchronous API usage, and static content.",
+      "requirements": "Addresses issues: Access to external resources via HTTP is detected; Synchronous API usage detected; Static content detected. Distinguish production calls from local/test URLs, require HTTPS for production external endpoints, and preserve intentional local development configuration. Replace blocking task result access in Blazor Admin with asynchronous behavior while preserving response and error semantics. Verify static assets are included and served correctly by the existing App Service publish model; do not introduce a new storage/CDN service without measured need and owner approval.",
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      },
+      "dependencies": [
+        "006-transform-distributed-cache"
+      ]
+    },
+    {
+      "type": "security",
+      "id": "008-security-nuget-and-assessment-findings",
+      "description": "Verify and remediate mandatory security findings and confirmed NuGet vulnerabilities.",
+      "reason": "The assessment lists ten mandatory CVE claims, and the independent NuGet audit reports additional direct and transitive vulnerabilities.",
+      "requirements": "Addresses assessment issues: CVE-2026-128082 AutoMapper uncontrolled recursion with constructor parameters; CVE-2026-128081 AutoMapper recursion bypassing MaxDepth; CVE-2026-96230 ASP.NET Core remote code execution; CVE-2026-32933 AutoMapper uncontrolled recursion denial of service; CVE-2024-43483 .NET denial of service; CVE-2024-0057 NuGet client security feature bypass; CVE-2023-29337 NuGet client remote code execution; CVE-2024-38095 .NET denial of service; CVE-2024-43485 .NET denial of service; and CVE-2024-30105 .NET denial of service. Also address independently reported findings for AutoMapper, Azure.Identity, Microsoft.AspNetCore.Components.WebAssembly.Server, Microsoft.Extensions.Caching.Memory, Microsoft.Identity.Client, NuGet.Common, NuGet.Packaging, NuGet.Protocol, System.Formats.Asn1, and System.Text.Json. Validate each advisory against resolved direct/transitive dependency evidence; the AppCAT report is AI-generated and four mandatory claims lack affected-file locations. Upgrade affected dependencies to minimum patched versions, document breaking-change risks for major upgrades, and do not suppress advisories. Rerun dotnet list package --vulnerable --include-transitive separately for each of the ten PackageReference projects, then build and test. Preserve advisory IDs, package versions, severity, project, and disposition. Include CWE-321, CWE-259, and CWE-798 only where the corresponding values are verified as sensitive.",
+      "skills": [
+        {
+          "name": "validate-cves-and-fix",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      },
+      "dependencies": [
+        "007-transform-cloud-requests-and-assets"
+      ]
+    },
+    {
+      "type": "integrationTest",
+      "id": "009-integrationTest",
+      "description": "Build integration tests for migrated Azure services and run post-migration verification",
+      "reason": "Verify migrated configuration, authentication, cache, outbound request, and application behavior against the frozen baseline.",
+      "requirements": "Use the frozen baseline specification and its infra-decision table. Mock Azure dependencies because this plan has no provisioned test environment. Verify changed application flows and report exact commands, test counts, and failures. The tests must not claim Azure SQL provider-specific migration, query, or transaction behavior unless an isolated nonproduction Azure SQL instance is later authorized and used. Record any unavailable verification as a remaining gap.",
+      "dependencies": [
+        "001-upgrade-dotnet-net10",
+        "002-setup-baseline",
+        "003-transform-app-configuration",
+        "004-transform-sql-managed-identity",
+        "005-transform-keyvault-secrets-certificates",
+        "006-transform-distributed-cache",
+        "007-transform-cloud-requests-and-assets",
+        "008-security-nuget-and-assessment-findings"
+      ]
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-cloud-agents",
+    "projectName": "eShopOnWeb",
+    "language": "dotnet",
+    "createdAt": "2026-12-15T11:12:53Z",
+    "version": "1.0"
+  }
+}
