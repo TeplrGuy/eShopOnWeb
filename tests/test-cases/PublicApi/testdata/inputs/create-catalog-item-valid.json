@@ -1,0 +1,10 @@
+{
+  "CatalogBrandId": 1,
+  "CatalogTypeId": 2,
+  "Description": "test description",
+  "Name": "test name",
+  "PictureUri": "",
+  "PictureBase64": "",
+  "PictureName": "",
+  "Price": 1.23
+}
