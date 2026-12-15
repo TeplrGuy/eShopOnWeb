@@ -35,7 +35,10 @@ public class ApiTokenHelper
             claims.Add(new Claim(ClaimTypes.Role, role));
         }
 
-        var key = Encoding.ASCII.GetBytes(AuthorizationConstants.JWT_SECRET_KEY);
+        // The test host runs with ASPNETCORE_ENVIRONMENT=Testing, so Program.cs falls back
+        // to this same non-production signing key when no Key Vault/user-secret value is
+        // configured - keeping token minting here in sync with the app's validation key.
+        var key = Encoding.ASCII.GetBytes(AuthorizationConstants.JWT_NONPRODUCTION_FALLBACK_SIGNING_KEY);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims.ToArray()),

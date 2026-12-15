@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Azure.Identity;
 using BlazorShared;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -51,7 +52,55 @@ var baseUrlConfig = configSection.Get<BaseUrlConfiguration>();
 
 builder.Services.AddMemoryCache();
 
-var key = Encoding.ASCII.GetBytes(AuthorizationConstants.JWT_SECRET_KEY);
+// Resolve the JWT signing key from configuration instead of a hard-coded constant.
+// Docker/Production require it to be supplied via Azure Key Vault (secret "Jwt--SigningKey",
+// automatically mapped to configuration key "Jwt:SigningKey") resolved through Managed
+// Identity, or via an environment variable for local Docker Compose runs. Local Development
+// and the automated test suite (ASPNETCORE_ENVIRONMENT=Testing) fall back to a dedicated
+// non-production key so `dotnet run`/tests work without a live Key Vault.
+if (!builder.Environment.IsDevelopment() && builder.Environment.EnvironmentName != "Testing")
+{
+    var keyVaultEndpoint = builder.Configuration["AZURE_KEY_VAULT_ENDPOINT"];
+    if (!string.IsNullOrEmpty(keyVaultEndpoint))
+    {
+        var credential = new ChainedTokenCredential(new AzureDeveloperCliCredential(), new DefaultAzureCredential());
+        builder.Configuration.AddAzureKeyVault(new Uri(keyVaultEndpoint), credential);
+        Console.WriteLine($"Loaded configuration from Azure Key Vault endpoint '{keyVaultEndpoint}'.");
+    }
+    else
+    {
+        // PublicApi is not provisioned with its own Key Vault/Managed Identity in this solution's
+        // infra (only the Web app service is); Docker Compose supplies the signing key directly via
+        // the Jwt__SigningKey environment variable instead. Surface that explicitly rather than
+        // silently continuing, so a missing secret is obvious at startup.
+        Console.WriteLine(
+            "AZURE_KEY_VAULT_ENDPOINT is not set; expecting the JWT signing key to be supplied via " +
+            "the 'Jwt__SigningKey' environment variable or other configuration provider.");
+    }
+}
+
+var signingKeyValue = builder.Configuration[AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY];
+if (string.IsNullOrWhiteSpace(signingKeyValue) &&
+    (builder.Environment.IsDevelopment() || builder.Environment.EnvironmentName == "Testing"))
+{
+    // Non-production fallback so local `dotnet run` and the automated test suite work without
+    // requiring a live Key Vault. Never applied in Docker or Production.
+    signingKeyValue = AuthorizationConstants.JWT_NONPRODUCTION_FALLBACK_SIGNING_KEY;
+    builder.Configuration[AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY] = signingKeyValue;
+}
+if (string.IsNullOrWhiteSpace(signingKeyValue))
+{
+    // Never log the secret value itself - only that required configuration is absent.
+    throw new InvalidOperationException(
+        $"Required configuration '{AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY}' is missing. " +
+        "Configure the Azure Key Vault secret 'Jwt--SigningKey' (resolved via Managed Identity) for " +
+        "Production/Docker, or user-secrets/environment variables for local Development.");
+}
+// Never log the secret value itself - only confirmation that it was resolved and from where.
+Console.WriteLine(signingKeyValue == AuthorizationConstants.JWT_NONPRODUCTION_FALLBACK_SIGNING_KEY
+    ? "JWT signing key resolved from non-production fallback (Development/Testing only)."
+    : "JWT signing key resolved from configuration (Azure Key Vault / environment variable).");
+var key = Encoding.ASCII.GetBytes(signingKeyValue);
 builder.Services.AddAuthentication(config =>
 {
     config.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;

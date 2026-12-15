@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.eShopWeb.ApplicationCore.Constants;
 using Microsoft.eShopWeb.ApplicationCore.Interfaces;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Microsoft.eShopWeb.Infrastructure.Identity;
@@ -14,16 +15,27 @@ namespace Microsoft.eShopWeb.Infrastructure.Identity;
 public class IdentityTokenClaimService : ITokenClaimsService
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IConfiguration _configuration;
 
-    public IdentityTokenClaimService(UserManager<ApplicationUser> userManager)
+    public IdentityTokenClaimService(UserManager<ApplicationUser> userManager, IConfiguration configuration)
     {
         _userManager = userManager;
+        _configuration = configuration;
     }
 
     public async Task<string> GetTokenAsync(string userName)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(AuthorizationConstants.JWT_SECRET_KEY);
+        var signingKeyValue = _configuration[AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY];
+        if (string.IsNullOrWhiteSpace(signingKeyValue))
+        {
+            // Never log the (missing) secret value itself - only that it is absent.
+            throw new InvalidOperationException(
+                $"Required configuration '{AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY}' is missing. " +
+                "Configure the Azure Key Vault secret 'Jwt--SigningKey' (resolved via Managed Identity) for " +
+                "Production/Docker, or user-secrets/environment variables for local Development.");
+        }
+        var key = Encoding.ASCII.GetBytes(signingKeyValue);
         var user = await _userManager.FindByNameAsync(userName);
         if (user == null) throw new UserNotFoundException(userName);
         var roles = await _userManager.GetRolesAsync(user);

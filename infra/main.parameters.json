@@ -16,6 +16,9 @@
     },
     "appUserPassword": {
       "value": "$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} appUserPassword)"
+    },
+    "jwtSigningKey": {
+      "value": "$(secretOrRandomPassword ${AZURE_KEY_VAULT_NAME} jwtSigningKey)"
     }
   }
 }

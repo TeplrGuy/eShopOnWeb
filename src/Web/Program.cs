@@ -28,8 +28,16 @@ if (builder.Environment.IsDevelopment() || builder.Environment.EnvironmentName =
 }
 else{
     // Configure SQL Server (prod)
+    var keyVaultEndpointValue = builder.Configuration["AZURE_KEY_VAULT_ENDPOINT"];
+    if (string.IsNullOrEmpty(keyVaultEndpointValue))
+    {
+        throw new InvalidOperationException(
+            "AZURE_KEY_VAULT_ENDPOINT must be configured in this environment so SQL connection " +
+            "strings and the JWT signing key can be resolved from Azure Key Vault via Managed Identity.");
+    }
     var credential = new ChainedTokenCredential(new AzureDeveloperCliCredential(), new DefaultAzureCredential());
-    builder.Configuration.AddAzureKeyVault(new Uri(builder.Configuration["AZURE_KEY_VAULT_ENDPOINT"] ?? ""), credential);
+    builder.Configuration.AddAzureKeyVault(new Uri(keyVaultEndpointValue), credential);
+    Console.WriteLine($"Loaded configuration from Azure Key Vault endpoint '{keyVaultEndpointValue}'.");
     builder.Services.AddDbContext<CatalogContext>(c =>
     {
         var connectionString = builder.Configuration[builder.Configuration["AZURE_SQL_CATALOG_CONNECTION_STRING_KEY"] ?? ""];
@@ -59,6 +67,35 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
 
 builder.Services.AddScoped<ITokenClaimsService, IdentityTokenClaimService>();
 builder.Configuration.AddEnvironmentVariables();
+
+// Resolve the JWT signing key from configuration instead of a hard-coded constant.
+// Docker/Production require it to be supplied via Azure Key Vault (secret "Jwt--SigningKey",
+// automatically mapped to configuration key "Jwt:SigningKey") resolved through Managed
+// Identity, or via an environment variable for local Docker Compose runs. Local Development
+// and the automated test suite fall back to a dedicated non-production key so `dotnet run`/
+// tests work without a live Key Vault.
+var jwtSigningKeyValue = builder.Configuration[Microsoft.eShopWeb.ApplicationCore.Constants.AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY];
+if (string.IsNullOrWhiteSpace(jwtSigningKeyValue) &&
+    (builder.Environment.IsDevelopment() || builder.Environment.EnvironmentName == "Testing"))
+{
+    // Non-production fallback so local `dotnet run` and the automated test suite work without
+    // requiring a live Key Vault. Never applied in Docker or Production.
+    jwtSigningKeyValue = Microsoft.eShopWeb.ApplicationCore.Constants.AuthorizationConstants.JWT_NONPRODUCTION_FALLBACK_SIGNING_KEY;
+    builder.Configuration[Microsoft.eShopWeb.ApplicationCore.Constants.AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY] = jwtSigningKeyValue;
+}
+if (string.IsNullOrWhiteSpace(jwtSigningKeyValue))
+{
+    // Never log the secret value itself - only that required configuration is absent.
+    throw new InvalidOperationException(
+        $"Required configuration '{Microsoft.eShopWeb.ApplicationCore.Constants.AuthorizationConstants.JWT_SIGNING_KEY_CONFIG_KEY}' is missing. " +
+        "Configure the Azure Key Vault secret 'Jwt--SigningKey' (resolved via Managed Identity) for " +
+        "Production/Docker, or user-secrets/environment variables for local Development.");
+}
+// Never log the secret value itself - only confirmation that it was resolved and from where.
+Console.WriteLine(jwtSigningKeyValue == Microsoft.eShopWeb.ApplicationCore.Constants.AuthorizationConstants.JWT_NONPRODUCTION_FALLBACK_SIGNING_KEY
+    ? "JWT signing key resolved from non-production fallback (Development/Testing only)."
+    : "JWT signing key resolved from configuration (Azure Key Vault / environment variable).");
+
 builder.Services.AddCoreServices(builder.Configuration);
 builder.Services.AddWebServices(builder.Configuration);
 

@@ -4,6 +4,10 @@ services:
    environment:
      - ASPNETCORE_ENVIRONMENT=Docker
      - ASPNETCORE_URLS=http://+:8080
+     # Supplied via a local .env file (not committed) - see .env.example.
+     - ConnectionStrings__CatalogConnection=Server=sqlserver,1433;Initial Catalog=Microsoft.eShopOnWeb.CatalogDb;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD (see .env.example)};Trusted_Connection=false;TrustServerCertificate=true;
+     - ConnectionStrings__IdentityConnection=Server=sqlserver,1433;Initial Catalog=Microsoft.eShopOnWeb.Identity;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD (see .env.example)};Trusted_Connection=false;TrustServerCertificate=true;
+     - Jwt__SigningKey=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY (see .env.example)}
    ports:
      - "5106:8080"
    volumes:
@@ -13,6 +17,10 @@ services:
    environment:
      - ASPNETCORE_ENVIRONMENT=Docker
      - ASPNETCORE_URLS=http://+:8080
+     # Supplied via a local .env file (not committed) - see .env.example.
+     - ConnectionStrings__CatalogConnection=Server=sqlserver,1433;Initial Catalog=Microsoft.eShopOnWeb.CatalogDb;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD (see .env.example)};Trusted_Connection=false;TrustServerCertificate=true;
+     - ConnectionStrings__IdentityConnection=Server=sqlserver,1433;Initial Catalog=Microsoft.eShopOnWeb.Identity;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD (see .env.example)};Trusted_Connection=false;TrustServerCertificate=true;
+     - Jwt__SigningKey=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY (see .env.example)}
    ports:
      - "5200:8080"
    volumes:

@@ -20,6 +20,7 @@ services:
     ports:
       - "1433:1433"
     environment:
-      - SA_PASSWORD=@someThingComplicated1234
+      # Supplied via a local .env file (not committed) - see .env.example.
+      - SA_PASSWORD=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in a local .env file (see .env.example) before running docker-compose}
       - ACCEPT_EULA=Y
 

@@ -33,6 +33,10 @@ param sqlAdminPassword string
 @description('Application user password')
 param appUserPassword string
 
+@secure()
+@description('Symmetric key used to sign and validate JWT access tokens. Stored only in Key Vault; the application resolves it via Managed Identity and never hard-codes it.')
+param jwtSigningKey string
+
 var abbrs = loadJsonContent('./abbreviations.json')
 var resourceToken = toLower(uniqueString(subscription().id, environmentName, location))
 var tags = { 'azd-env-name': environmentName }
@@ -114,6 +118,18 @@ module keyVault './core/security/keyvault.bicep' = {
     location: location
     tags: tags
     principalId: principalId
+  }
+}
+
+// Store the JWT signing key in Key Vault (resolved by the app via Managed Identity at runtime;
+// never hard-coded in source or app settings).
+module jwtSigningKeySecret './core/security/keyvault-secret.bicep' = {
+  name: 'jwt-signing-key-secret'
+  scope: rg
+  params: {
+    keyVaultName: keyVault.outputs.name
+    name: 'Jwt--SigningKey'
+    value: jwtSigningKey
   }
 }
 
