@@ -8,14 +8,16 @@ java:
   targetRuntime: openjdk25
   targetComputeServices:
   - azure-appservice
-  - azure-container-apps
   - azure-aks
+  - azure-container-apps
   targetOS:
   - linux
   - windows
   enableContainerization: true
 dotnet:
   assessmentDomains:
+  - dotnet-upgrade
   - cloud-readiness
+  targetRuntime: net10.0
   targetComputeServices:
   - Any
