@@ -5663,7 +5663,7 @@
     },
     "HTTP.0001": {
       "id": "HTTP.0001",
-      "description": "Your application is trying to reach external resources via HTTP protocol.\n\nFor Managed Instance on App Service, secure connectivity to internal/on-prem HTTP services is managed via plan-level VNet integration and private endpoints. Keep inbound traffic restricted to 80/443; capture any required HTTP config in install scripts. Use Bastion JIT RDP only for diagnostics\u2014persist all changes via install scripts. Outbound traffic does not impose similar restrictions.\n\nWhile if targeting other Azure compute services, ensure the resources it is trying to reach are accessible from the Azure environment. If those HTTP requests are sent to internal services or services hosted on-prem, you probably will need to migrate those services to Azure as well.\n\nAlso, keep in mind that Azure App Service supports port 80 for HTTP and port 443 for HTTPS traffic. If you are using any other ports, you need to update them before moving to Azure.",
+      "description": "Your application is trying to reach external resources via HTTP protocol.\n\nFor Managed Instance on App Service, secure connectivity to internal/on-prem HTTP services is managed via plan-level VNet integration and private endpoints. Keep inbound traffic restricted to 80/443; capture any required HTTP config in install scripts. Use Bastion JIT RDP only for diagnostics—persist all changes via install scripts. Outbound traffic does not impose similar restrictions.\n\nWhile if targeting other Azure compute services, ensure the resources it is trying to reach are accessible from the Azure environment. If those HTTP requests are sent to internal services or services hosted on-prem, you probably will need to migrate those services to Azure as well.\n\nAlso, keep in mind that Azure App Service supports port 80 for HTTP and port 443 for HTTPS traffic. If you are using any other ports, you need to update them before moving to Azure.",
       "title": "Access to external resources via HTTP is detected",
       "severity": "potential",
       "effort": 3,
@@ -5735,7 +5735,7 @@
     },
     "Connection.0001": {
       "id": "Connection.0001",
-      "description": "Connection string detected. It may not be available when your app is migrated to Azure.\n\nReview and ensure it works from Azure. If you are connecting to a database, you might need to migrate the database to Azure. There are multiple ways to do it:\n    1. Migrate to Azure SQL Database for additional benefits (see the link below).\n    2. Consider Azure SQL Managed Instance if you need features that are not available in Azure SQL Database and you don\u2019t want to use a VM.\n    3. Migrate your database servers directly to SQL Server on Azure VMs.\n\nTo assess database migration effort, you can use Azure Migrate tool, see the link below.",
+      "description": "Connection string detected. It may not be available when your app is migrated to Azure.\n\nReview and ensure it works from Azure. If you are connecting to a database, you might need to migrate the database to Azure. There are multiple ways to do it:\n    1. Migrate to Azure SQL Database for additional benefits (see the link below).\n    2. Consider Azure SQL Managed Instance if you need features that are not available in Azure SQL Database and you don’t want to use a VM.\n    3. Migrate your database servers directly to SQL Server on Azure VMs.\n\nTo assess database migration effort, you can use Azure Migrate tool, see the link below.",
       "title": "Connection string is detected",
       "severity": "potential",
       "effort": 3,
@@ -5794,5 +5794,230 @@
       ],
       "labels": []
     }
-  }
+  },
+  "security": [
+    {
+      "id": "CVE-2023-29337",
+      "title": "NuGet Client Remote Code Execution Vulnerability",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2023-29337](https://github.com/advisories/GHSA-6qmf-mmc7-6c2p): NuGet Client Remote Code Execution Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- NuGet.Common 6.3.1 (transitive; transitive dependency; affected range: >= 6.3.0, < 6.3.3); first patched: 6.3.3\n- NuGet.Protocol 6.3.1 (transitive; transitive dependency; affected range: >= 6.3.0, < 6.3.3); first patched: 6.3.3\n\nRecommended fix: upgrade to a first patched version such as 6.3.3.",
+      "evidence": {
+        "files": [],
+        "explanation": "[CVE-2023-29337](https://github.com/advisories/GHSA-6qmf-mmc7-6c2p): NuGet Client Remote Code Execution Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- NuGet.Common 6.3.1 (transitive; transitive dependency; affected range: >= 6.3.0, < 6.3.3); first patched: 6.3.3\n- NuGet.Protocol 6.3.1 (transitive; transitive dependency; affected range: >= 6.3.0, < 6.3.3); first patched: 6.3.3\n\nRecommended fix: upgrade to a first patched version such as 6.3.3."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2024-0057",
+      "title": "NuGet Client Security Feature Bypass Vulnerability ",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2024-0057](https://github.com/advisories/GHSA-68w7-72jg-6qpp): NuGet Client Security Feature Bypass Vulnerability \n\nSeverity: CRITICAL\n\nAffected dependencies:\n- NuGet.Packaging 6.3.1 (transitive; transitive dependency; affected range: >= 6.3.0, < 6.3.4); first patched: 6.3.4\n\nRecommended fix: upgrade to a first patched version such as 6.3.4.",
+      "evidence": {
+        "files": [],
+        "explanation": "[CVE-2024-0057](https://github.com/advisories/GHSA-68w7-72jg-6qpp): NuGet Client Security Feature Bypass Vulnerability \n\nSeverity: CRITICAL\n\nAffected dependencies:\n- NuGet.Packaging 6.3.1 (transitive; transitive dependency; affected range: >= 6.3.0, < 6.3.4); first patched: 6.3.4\n\nRecommended fix: upgrade to a first patched version such as 6.3.4."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2024-27086",
+      "title": "MSAL.NET applications targeting Xamarin Android and .NET Android (MAUI) susceptible to local denial of service",
+      "category": "CVE",
+      "severity": "potential",
+      "description": "[CVE-2024-27086](https://github.com/advisories/GHSA-x674-v45j-fwxw): MSAL.NET applications targeting Xamarin Android and .NET Android (MAUI) susceptible to local denial of service\n\nSeverity: LOW\n\nAffected dependencies:\n- Microsoft.Identity.Client 4.56.0 (transitive; transitive dependency; affected range: >= 4.48.0, < 4.59.1); first patched: 4.59.1\n\nRecommended fix: upgrade to a first patched version such as 4.59.1.",
+      "evidence": {
+        "files": [],
+        "explanation": "[CVE-2024-27086](https://github.com/advisories/GHSA-x674-v45j-fwxw): MSAL.NET applications targeting Xamarin Android and .NET Android (MAUI) susceptible to local denial of service\n\nSeverity: LOW\n\nAffected dependencies:\n- Microsoft.Identity.Client 4.56.0 (transitive; transitive dependency; affected range: >= 4.48.0, < 4.59.1); first patched: 4.59.1\n\nRecommended fix: upgrade to a first patched version such as 4.59.1."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2024-29992",
+      "title": "Azure Identity Library for .NET Information Disclosure Vulnerability",
+      "category": "CVE",
+      "severity": "optional",
+      "description": "[CVE-2024-29992](https://github.com/advisories/GHSA-wvxc-855f-jvrv): Azure Identity Library for .NET Information Disclosure Vulnerability\n\nSeverity: MEDIUM\n\nAffected dependencies:\n- Azure.Identity 1.10.3 (transitive; transitive dependency; affected range: < 1.11.0); first patched: 1.11.0\n- Azure.Identity 1.10.4 (direct; src/Web/Web.csproj; affected range: < 1.11.0); first patched: 1.11.0\n\nRecommended fix: upgrade to a first patched version such as 1.11.0.",
+      "evidence": {
+        "files": [
+          "Directory.Packages.props:18",
+          "src/Web/Web.csproj:20"
+        ],
+        "explanation": "[CVE-2024-29992](https://github.com/advisories/GHSA-wvxc-855f-jvrv): Azure Identity Library for .NET Information Disclosure Vulnerability\n\nSeverity: MEDIUM\n\nAffected dependencies:\n- Azure.Identity 1.10.3 (transitive; transitive dependency; affected range: < 1.11.0); first patched: 1.11.0\n- Azure.Identity 1.10.4 (direct; src/Web/Web.csproj; affected range: < 1.11.0); first patched: 1.11.0\n\nRecommended fix: upgrade to a first patched version such as 1.11.0."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2024-30105",
+      "title": "Microsoft Security Advisory CVE-2024-30105 | .NET Denial of Service Vulnerability",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2024-30105](https://github.com/advisories/GHSA-hh2w-p6rv-4g7w): Microsoft Security Advisory CVE-2024-30105 | .NET Denial of Service Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- System.Text.Json 8.0.0 (transitive; transitive dependency; affected range: >= 7.0.0, < 8.0.4); first patched: 8.0.4\n- System.Text.Json 8.0.3 (direct; src/ApplicationCore/ApplicationCore.csproj; affected range: >= 7.0.0, < 8.0.4); first patched: 8.0.4\n\nRecommended fix: upgrade to a first patched version such as 8.0.4.",
+      "evidence": {
+        "files": [
+          "Directory.Packages.props:51",
+          "src/ApplicationCore/ApplicationCore.csproj:13"
+        ],
+        "explanation": "[CVE-2024-30105](https://github.com/advisories/GHSA-hh2w-p6rv-4g7w): Microsoft Security Advisory CVE-2024-30105 | .NET Denial of Service Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- System.Text.Json 8.0.0 (transitive; transitive dependency; affected range: >= 7.0.0, < 8.0.4); first patched: 8.0.4\n- System.Text.Json 8.0.3 (direct; src/ApplicationCore/ApplicationCore.csproj; affected range: >= 7.0.0, < 8.0.4); first patched: 8.0.4\n\nRecommended fix: upgrade to a first patched version such as 8.0.4."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2024-35255",
+      "title": "Azure Identity Libraries and Microsoft Authentication Library Elevation of Privilege Vulnerability",
+      "category": "CVE",
+      "severity": "optional",
+      "description": "[CVE-2024-35255](https://github.com/advisories/GHSA-m5vv-6r4h-3vj9): Azure Identity Libraries and Microsoft Authentication Library Elevation of Privilege Vulnerability\n\nSeverity: MEDIUM\n\nAffected dependencies:\n- Azure.Identity 1.10.3 (transitive; transitive dependency; affected range: < 1.11.4); first patched: 1.11.4\n- Azure.Identity 1.10.4 (direct; src/Web/Web.csproj; affected range: < 1.11.4); first patched: 1.11.4\n- Microsoft.Identity.Client 4.56.0 (transitive; transitive dependency; affected range: >= 4.49.1, < 4.60.4); first patched: 4.60.4\n\nRecommended fix: upgrade to a first patched version such as 1.11.4, 4.60.4.",
+      "evidence": {
+        "files": [
+          "Directory.Packages.props:18",
+          "src/Web/Web.csproj:20"
+        ],
+        "explanation": "[CVE-2024-35255](https://github.com/advisories/GHSA-m5vv-6r4h-3vj9): Azure Identity Libraries and Microsoft Authentication Library Elevation of Privilege Vulnerability\n\nSeverity: MEDIUM\n\nAffected dependencies:\n- Azure.Identity 1.10.3 (transitive; transitive dependency; affected range: < 1.11.4); first patched: 1.11.4\n- Azure.Identity 1.10.4 (direct; src/Web/Web.csproj; affected range: < 1.11.4); first patched: 1.11.4\n- Microsoft.Identity.Client 4.56.0 (transitive; transitive dependency; affected range: >= 4.49.1, < 4.60.4); first patched: 4.60.4\n\nRecommended fix: upgrade to a first patched version such as 1.11.4, 4.60.4."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2024-43485",
+      "title": "Microsoft Security Advisory CVE-2024-43485 | .NET Denial of Service Vulnerability",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2024-43485](https://github.com/advisories/GHSA-8g4q-xg66-9fp4): Microsoft Security Advisory CVE-2024-43485 | .NET Denial of Service Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- System.Text.Json 8.0.0 (transitive; transitive dependency; affected range: >= 8.0.0, <= 8.0.4); first patched: 8.0.5\n- System.Text.Json 8.0.3 (direct; src/ApplicationCore/ApplicationCore.csproj; affected range: >= 8.0.0, <= 8.0.4); first patched: 8.0.5\n\nRecommended fix: upgrade to a first patched version such as 8.0.5.",
+      "evidence": {
+        "files": [
+          "Directory.Packages.props:51",
+          "src/ApplicationCore/ApplicationCore.csproj:13"
+        ],
+        "explanation": "[CVE-2024-43485](https://github.com/advisories/GHSA-8g4q-xg66-9fp4): Microsoft Security Advisory CVE-2024-43485 | .NET Denial of Service Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- System.Text.Json 8.0.0 (transitive; transitive dependency; affected range: >= 8.0.0, <= 8.0.4); first patched: 8.0.5\n- System.Text.Json 8.0.3 (direct; src/ApplicationCore/ApplicationCore.csproj; affected range: >= 8.0.0, <= 8.0.4); first patched: 8.0.5\n\nRecommended fix: upgrade to a first patched version such as 8.0.5."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2026-128081",
+      "title": "AutoMapper: Denial of Service via uncontrolled recursion that bypasses MaxDepth",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2026-128081](https://github.com/advisories/GHSA-gpwp-5797-mjff): AutoMapper: Denial of Service via uncontrolled recursion that bypasses MaxDepth\n\nSeverity: HIGH\n\nAffected dependencies:\n- AutoMapper 12.0.1 (transitive; transitive dependency; affected range: < 15.1.4); first patched: 15.1.4\n\nRecommended fix: upgrade to a first patched version such as 15.1.4.",
+      "evidence": {
+        "files": [],
+        "explanation": "[CVE-2026-128081](https://github.com/advisories/GHSA-gpwp-5797-mjff): AutoMapper: Denial of Service via uncontrolled recursion that bypasses MaxDepth\n\nSeverity: HIGH\n\nAffected dependencies:\n- AutoMapper 12.0.1 (transitive; transitive dependency; affected range: < 15.1.4); first patched: 15.1.4\n\nRecommended fix: upgrade to a first patched version such as 15.1.4."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2026-128082",
+      "title": "AutoMapper: Uncontrolled Recursion with Constructor Parameters",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2026-128082](https://github.com/advisories/GHSA-6vhm-j9h7-f9gh): AutoMapper: Uncontrolled Recursion with Constructor Parameters\n\nSeverity: HIGH\n\nAffected dependencies:\n- AutoMapper 12.0.1 (transitive; transitive dependency; affected range: < 15.1.4); first patched: 15.1.4\n\nRecommended fix: upgrade to a first patched version such as 15.1.4.",
+      "evidence": {
+        "files": [],
+        "explanation": "[CVE-2026-128082](https://github.com/advisories/GHSA-6vhm-j9h7-f9gh): AutoMapper: Uncontrolled Recursion with Constructor Parameters\n\nSeverity: HIGH\n\nAffected dependencies:\n- AutoMapper 12.0.1 (transitive; transitive dependency; affected range: < 15.1.4); first patched: 15.1.4\n\nRecommended fix: upgrade to a first patched version such as 15.1.4."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2026-32933",
+      "title": "AutoMapper Vulnerable to Denial of Service (DoS) via Uncontrolled Recursion",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2026-32933](https://github.com/advisories/GHSA-rvv3-g6hj-g44x): AutoMapper Vulnerable to Denial of Service (DoS) via Uncontrolled Recursion\n\nSeverity: HIGH\n\nAffected dependencies:\n- AutoMapper 12.0.1 (transitive; transitive dependency; affected range: < 15.1.1); first patched: 15.1.1\n\nRecommended fix: upgrade to a first patched version such as 15.1.1.",
+      "evidence": {
+        "files": [],
+        "explanation": "[CVE-2026-32933](https://github.com/advisories/GHSA-rvv3-g6hj-g44x): AutoMapper Vulnerable to Denial of Service (DoS) via Uncontrolled Recursion\n\nSeverity: HIGH\n\nAffected dependencies:\n- AutoMapper 12.0.1 (transitive; transitive dependency; affected range: < 15.1.1); first patched: 15.1.1\n\nRecommended fix: upgrade to a first patched version such as 15.1.1."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CVE-2026-96230",
+      "title": "Microsoft Security Advisory CVE-2026-96230 - ASP.NET Core Remote Code Execution Vulnerability",
+      "category": "CVE",
+      "severity": "mandatory",
+      "description": "[CVE-2026-96230](https://github.com/advisories/GHSA-qjpx-jqm5-h2c4): Microsoft Security Advisory CVE-2026-96230 - ASP.NET Core Remote Code Execution Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- Microsoft.AspNetCore.Components.WebAssembly.Server 8.0.2 (direct; src/Web/Web.csproj; affected range: >= 8.0.0, <= 8.0.31); first patched: 8.0.32\n\nRecommended fix: upgrade to a first patched version such as 8.0.32.",
+      "evidence": {
+        "files": [
+          "Directory.Packages.props:29",
+          "src/Web/Web.csproj:23"
+        ],
+        "explanation": "[CVE-2026-96230](https://github.com/advisories/GHSA-qjpx-jqm5-h2c4): Microsoft Security Advisory CVE-2026-96230 - ASP.NET Core Remote Code Execution Vulnerability\n\nSeverity: HIGH\n\nAffected dependencies:\n- Microsoft.AspNetCore.Components.WebAssembly.Server 8.0.2 (direct; src/Web/Web.csproj; affected range: >= 8.0.0, <= 8.0.31); first patched: 8.0.32\n\nRecommended fix: upgrade to a first patched version such as 8.0.32."
+      },
+      "storyPoint": 1
+    },
+    {
+      "id": "CWE-772",
+      "title": "Missing Release of Resource after Effective Lifetime",
+      "category": "Code Quality",
+      "severity": "potential",
+      "description": "The product does not release a resource after its effective lifetime has ended, i.e., after the resource is no longer needed.",
+      "evidence": {
+        "files": [
+          "src/Web/HealthChecks/ApiHealthCheck.cs"
+        ],
+        "explanation": "`ApiHealthCheck.CheckHealthAsync` creates an `HttpClient` at line 24 and does not dispose it. Repeated health-check executions leave each client to eventual garbage collection instead of releasing its resources at the end of the check."
+      },
+      "storyPoint": 3
+    },
+    {
+      "id": "CWE-789",
+      "title": "Memory Allocation with Excessive Size Value",
+      "category": "Code Quality",
+      "severity": "potential",
+      "description": "The product allocates memory based on an untrusted, large size value, but it does not ensure that the size is within expected limits, allowing arbitrary amounts of memory to be allocated.",
+      "evidence": {
+        "files": [
+          "src/BlazorShared/Models/CatalogItem.cs"
+        ],
+        "explanation": "`CatalogItem.DataToBase64` copies the browser-provided `IFileListEntry.Data` stream into a growing `MemoryStream` at line 69 without a maximum-byte limit. The method is a public upload helper; no in-repository call site was found, so exploitability depends on whether the helper is invoked."
+      },
+      "storyPoint": 5
+    },
+    {
+      "id": "CWE-259",
+      "title": "Use of Hard-coded Password",
+      "category": "Credentials & Secrets",
+      "severity": "optional",
+      "description": "The product contains a hard-coded password, which it uses for its own inbound authentication or for outbound communication to external components.",
+      "evidence": {
+        "files": [
+          "src/ApplicationCore/Constants/AuthorizationConstants.cs",
+          "src/Infrastructure/Identity/AppIdentityDbContextSeed.cs"
+        ],
+        "explanation": "`AuthorizationConstants.DEFAULT_PASSWORD` is a hard-coded password at line 8 and is used by `AppIdentityDbContextSeed` to create the default and administrator accounts at lines 21 and 25."
+      },
+      "storyPoint": 5
+    },
+    {
+      "id": "CWE-321",
+      "title": "Use of Hard-coded Cryptographic Key",
+      "category": "Credentials & Secrets",
+      "severity": "potential",
+      "description": "The product uses a hard-coded, unchangeable cryptographic key.",
+      "evidence": {
+        "files": [
+          "src/ApplicationCore/Constants/AuthorizationConstants.cs",
+          "src/Infrastructure/Identity/IdentityTokenClaimService.cs",
+          "src/PublicApi/Program.cs"
+        ],
+        "explanation": "`AuthorizationConstants.JWT_SECRET_KEY` is a hard-coded symmetric signing key at line 11. It is used to sign tokens in `IdentityTokenClaimService` (line 26) and configure JWT validation in `PublicApi/Program.cs` (line 54)."
+      },
+      "storyPoint": 5
+    },
+    {
+      "id": "CWE-798",
+      "title": "Use of Hard-coded Credentials",
+      "category": "Credentials & Secrets",
+      "severity": "optional",
+      "description": "The product contains hard-coded credentials, such as a password or cryptographic key.",
+      "evidence": {
+        "files": [
+          "src/ApplicationCore/Constants/AuthorizationConstants.cs",
+          "src/Infrastructure/Identity/AppIdentityDbContextSeed.cs",
+          "src/Infrastructure/Identity/IdentityTokenClaimService.cs",
+          "src/PublicApi/Program.cs"
+        ],
+        "explanation": "The application seeds default and administrator accounts with `AuthorizationConstants.DEFAULT_PASSWORD` (constant at AuthorizationConstants.cs:8; uses in AppIdentityDbContextSeed.cs:21,25) and uses the constant `JWT_SECRET_KEY` at AuthorizationConstants.cs:11 for JWT signing and validation (IdentityTokenClaimService.cs:26; PublicApi/Program.cs:54)."
+      },
+      "storyPoint": 5
+    }
+  ]
 }
