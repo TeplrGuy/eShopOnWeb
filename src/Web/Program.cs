@@ -17,6 +17,7 @@ using Microsoft.eShopWeb.Infrastructure.Identity;
 using Microsoft.eShopWeb.Web;
 using Microsoft.eShopWeb.Web.Configuration;
 using Microsoft.eShopWeb.Web.HealthChecks;
+using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,6 +28,22 @@ if (builder.Environment.IsDevelopment() || builder.Environment.EnvironmentName =
     Microsoft.eShopWeb.Infrastructure.Dependencies.ConfigureServices(builder.Configuration, builder.Services);
 }
 else{
+    // Non-secret application settings (base URLs, catalog base URL, etc.) are resolved from Azure
+    // App Configuration via Managed Identity instead of per-environment appsettings*.json files.
+    var appConfigurationEndpointValue = Environment.GetEnvironmentVariable("AZURE_APP_CONFIGURATION_ENDPOINT");
+    if (string.IsNullOrEmpty(appConfigurationEndpointValue))
+    {
+        throw new InvalidOperationException(
+            "AZURE_APP_CONFIGURATION_ENDPOINT must be configured in this environment so non-secret " +
+            "application settings can be resolved from Azure App Configuration via Managed Identity.");
+    }
+    var appConfigurationCredential = new ChainedTokenCredential(new AzureDeveloperCliCredential(), new DefaultAzureCredential());
+    builder.Configuration.AddAzureAppConfiguration(options =>
+    {
+        options.Connect(new Uri(appConfigurationEndpointValue), appConfigurationCredential);
+    });
+    Console.WriteLine($"Loaded configuration from Azure App Configuration endpoint '{appConfigurationEndpointValue}'.");
+
     // Configure SQL Server (prod)
     var keyVaultEndpointValue = builder.Configuration["AZURE_KEY_VAULT_ENDPOINT"];
     if (string.IsNullOrEmpty(keyVaultEndpointValue))

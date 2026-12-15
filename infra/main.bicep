@@ -21,6 +21,7 @@ param identityDatabaseName string = 'identityDatabase'
 param identityDatabaseServerName string = ''
 param appServicePlanName string = ''
 param keyVaultName string = ''
+param appConfigurationName string = ''
 
 @description('Id of the user or app to assign application roles')
 param principalId string = ''
@@ -64,6 +65,7 @@ module web './core/host/appservice.bicep' = {
       AZURE_SQL_CATALOG_CONNECTION_STRING_KEY: 'AZURE-SQL-CATALOG-CONNECTION-STRING'
       AZURE_SQL_IDENTITY_CONNECTION_STRING_KEY: 'AZURE-SQL-IDENTITY-CONNECTION-STRING'
       AZURE_KEY_VAULT_ENDPOINT: keyVault.outputs.endpoint
+      AZURE_APP_CONFIGURATION_ENDPOINT: appConfiguration.outputs.endpoint
     }
   }
 }
@@ -73,6 +75,27 @@ module apiKeyVaultAccess './core/security/keyvault-access.bicep' = {
   scope: rg
   params: {
     keyVaultName: keyVault.outputs.name
+    principalId: web.outputs.identityPrincipalId
+  }
+}
+
+// Non-secret application settings (base URLs, catalog base URL, etc.) resolved by the app via
+// Managed Identity instead of being baked into per-environment appsettings*.json files.
+module appConfiguration './core/configuration/appconfiguration.bicep' = {
+  name: 'appconfiguration'
+  scope: rg
+  params: {
+    name: !empty(appConfigurationName) ? appConfigurationName : '${abbrs.appConfigurationConfigurationStores}${resourceToken}'
+    location: location
+    tags: tags
+  }
+}
+
+module webAppConfigurationAccess './core/configuration/appconfiguration-access.bicep' = {
+  name: 'web-appconfiguration-access'
+  scope: rg
+  params: {
+    appConfigurationName: appConfiguration.outputs.name
     principalId: web.outputs.identityPrincipalId
   }
 }
@@ -158,3 +181,5 @@ output AZURE_LOCATION string = location
 output AZURE_TENANT_ID string = tenant().tenantId
 output AZURE_KEY_VAULT_ENDPOINT string = keyVault.outputs.endpoint
 output AZURE_KEY_VAULT_NAME string = keyVault.outputs.name
+output AZURE_APP_CONFIGURATION_ENDPOINT string = appConfiguration.outputs.endpoint
+output AZURE_APP_CONFIGURATION_NAME string = appConfiguration.outputs.name

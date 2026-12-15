@@ -16,6 +16,7 @@ using Microsoft.eShopWeb.Infrastructure.Logging;
 using Microsoft.eShopWeb.PublicApi;
 using Microsoft.eShopWeb.PublicApi.Middleware;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,37 @@ builder.Services.AddEndpoints();
 // Use to force loading of appsettings.json of test project
 builder.Configuration.AddConfigurationFile("appsettings.test.json");
 builder.Logging.AddConsole();
+
+if (!builder.Environment.IsDevelopment() && builder.Environment.EnvironmentName != "Testing")
+{
+    // Non-secret application settings (base URLs, catalog base URL, etc.) are resolved from Azure
+    // App Configuration via Managed Identity instead of per-environment appsettings*.json files.
+    var appConfigurationEndpointValue = Environment.GetEnvironmentVariable("AZURE_APP_CONFIGURATION_ENDPOINT");
+    if (!string.IsNullOrEmpty(appConfigurationEndpointValue))
+    {
+        var appConfigurationCredential = new ChainedTokenCredential(new AzureDeveloperCliCredential(), new DefaultAzureCredential());
+        builder.Configuration.AddAzureAppConfiguration(options =>
+        {
+            options.Connect(new Uri(appConfigurationEndpointValue), appConfigurationCredential);
+        });
+        Console.WriteLine($"Loaded configuration from Azure App Configuration endpoint '{appConfigurationEndpointValue}'.");
+    }
+    else if (builder.Environment.EnvironmentName == "Docker")
+    {
+        // PublicApi is not provisioned with its own Azure App Configuration store in this
+        // solution's infra (only the Web app service is); Docker Compose relies on local
+        // appsettings*.json configuration for non-secret settings instead.
+        Console.WriteLine(
+            "AZURE_APP_CONFIGURATION_ENDPOINT is not set; PublicApi will use local appsettings*.json " +
+            "configuration for non-secret settings in Docker.");
+    }
+    else
+    {
+        throw new InvalidOperationException(
+            "AZURE_APP_CONFIGURATION_ENDPOINT must be configured in this environment so non-secret " +
+            "application settings can be resolved from Azure App Configuration via Managed Identity.");
+    }
+}
 
 if (!builder.Environment.IsDevelopment() && builder.Environment.EnvironmentName != "Docker")
 {
