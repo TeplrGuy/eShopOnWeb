@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assessment - ApplicationCore</title>
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-card: #f8f9fa;
+  --bg-page: #f0f1f3;
+  --text-primary: #24292f;
+  --text-secondary: #57606a;
+  --text-muted: #6b7280;
+  --border-color: #d0d7de;
+  --border-light: #e1e4e8;
+  --link-color: #2563eb;
+  --color-mandatory: #E3008C;
+  --color-potential: #637CEF;
+  --color-optional: #A19F9D;
+  --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --font-mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-family); font-size: 13px; color: var(--text-primary); background: var(--bg-primary); line-height: 1.5; margin: 0; padding: 0; }
+a { color: var(--link-color); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Page layout ───────────────────────────────────────────── */
+.main { margin: 0; padding: 24px 32px; background: var(--bg-primary); }
+.back-link { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; display: block; }
+h1 { font-weight: 600; font-size: 20px; color: var(--text-primary); margin-bottom: 20px; }
+
+/* ── Report cards (matches VS Code .vscode-report-card) ──── */
+.report-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px; padding: 12px; margin-bottom: 20px; }
+.report-card h2 { font-size: 14px; font-weight: 600; margin: 0; color: var(--text-primary); }
+.report-card-body { margin-top: 16px; }
+
+/* ── Component Information (two-column) ────────────────── */
+.app-info-container { display: flex; gap: 8px; flex-wrap: wrap; }
+.app-info-column { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.app-info-row { display: flex; align-items: baseline; }
+.app-info-label { width: 136px; flex-shrink: 0; font-weight: 600; color: var(--text-primary); }
+.app-info-value { flex: 1; color: var(--text-primary); }
+
+/* ── Issue Summary (pie charts + legend) ─────────────────── */
+.cards-container { display: flex; align-items: stretch; gap: 20px; flex-wrap: wrap; }
+.issue-summary-card { flex: 2; }
+.domain-summary-container { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-around; }
+.domain-summary-item { flex: 1; min-width: 120px; text-align: center; padding: 0 16px; border-right: 1px solid var(--border-light); }
+.domain-summary-item:last-child { border-right: none; }
+.domain-summary-item h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 8px; }
+.domain-summary-item .count { font-size: 12px; color: var(--text-secondary); }
+.criticality-legend { display: flex; flex-wrap: wrap; gap: 15px; padding-top: 12px; justify-content: center; }
+.criticality-legend .legend-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.legend-swatch { display: inline-block; width: 1em; height: 1em; border-radius: 2px; }
+
+/* ── Issue list tables ───────────────────────────────────── */
+.issue-section { margin-top: 20px; }
+.issue-section h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.issue-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 600px; }
+.issue-table th { text-align: left; text-transform: uppercase; font-weight: 600; font-size: calc(13px * 0.875); padding: 6px 8px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); color: var(--text-secondary); position: sticky; top: 0; z-index: 1; }
+.issue-table td { padding: 12px 8px; border-bottom: 1px solid var(--border-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.col-issue { width: 55%; }
+.col-criticality { width: 25%; }
+.col-storypoint { width: 20%; }
+
+/* ── Target dropdown ─────────────────────────────────────── */
+.target-select-container { margin: 4px 0 16px 0; display: flex; align-items: center; gap: 8px; }
+.target-select-container label { font-weight: 600; color: var(--text-primary); font-size: 14px; }
+.target-select-container select { font-family: var(--font-family); font-size: 13px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; }
+
+/* ── Filter bar ──────────────────────────────────────────── */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 8px 0; align-items: center; }
+.multi-select { position: relative; display: inline-block; min-width: 140px; }
+.multi-select-btn { font-family: var(--font-family); font-size: 13px; padding: 4px 24px 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; width: 100%; text-align: left; position: relative; white-space: nowrap; }
+.multi-select-btn::after { content: '\25BE'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-secondary); }
+.multi-select-dropdown { display: none; position: absolute; top: 100%; left: 0; min-width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; margin-top: 2px; }
+.multi-select.open .multi-select-dropdown { display: block; }
+.multi-select-option { display: flex; align-items: center; gap: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.multi-select-option:hover { background: var(--bg-secondary); }
+.multi-select-option input[type=checkbox] { margin: 0; cursor: pointer; }
+.clear-filters { font-size: 12px; color: var(--link-color); cursor: pointer; margin-left: 4px; }
+
+/* ── Criticality labels (colored square + text) ──────────── */
+.crit-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.crit-square { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.crit-square-mandatory { background: var(--color-mandatory); }
+.crit-square-potential { background: var(--color-potential); }
+.crit-square-optional { background: var(--color-optional); }
+
+/* ── Expandable rows ─────────────────────────────────────── */
+.expand-btn { background: none; border: none; cursor: pointer; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 11px; transition: transform 0.15s; padding: 0; vertical-align: middle; flex-shrink: 0; }
+.expand-btn.open { transform: rotate(90deg); }
+.issue-title-cell { display: flex; align-items: center; gap: 4px; }
+.detail-row td { padding: 0; border-bottom: 1px solid var(--border-light); white-space: normal; overflow: visible; text-overflow: clip; }
+.detail-content { display: flex; gap: 0; padding: 8px 8px 8px 32px; min-width: 0; }
+.file-list { flex: 0 0 50%; min-width: 0; overflow: hidden; }
+.file-list table { width: 100%; border-collapse: collapse; }
+.file-list th { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: left; height: 32px; }
+.file-list td { font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+.file-list .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; display: block; }
+.file-list .position { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.explanation-panel { flex: 1; padding-left: 16px; min-width: 0; overflow-wrap: break-word; word-wrap: break-word; }
+.explanation-panel h4 { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 0; border-bottom: 1px solid var(--border-color); height: 32px; margin: 0; }
+.explanation-panel p { font-size: 13px; padding: 8px 0; color: var(--text-primary); line-height: 1.6; white-space: normal; word-break: break-word; }
+
+/* ── Experimental badge ──────────────────────────────────── */
+.badge-experimental { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #fef9c3; color: #854d0e; vertical-align: middle; margin-left: 8px; cursor: default; }
+
+/* ── Footer ──────────────────────────────────────────────── */
+.footer { text-align: center; margin-top: 24px; color: var(--text-muted); font-size: 13px; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 800px) {
+  .main { padding: 16px; }
+  .app-info-container { flex-direction: column; }
+  .domain-summary-container { flex-direction: column; }
+  .domain-summary-item { border-right: none; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; }
+  .detail-content { flex-direction: column; }
+  .file-list { flex: none; width: 100%; }
+  .explanation-panel { padding-left: 0; padding-top: 8px; }
+}
+/* ── Tab navigation ──────────────────────────────────────── */
+.tab-nav { display: flex; gap: 0; border-bottom: 1px solid var(--border-color); margin-bottom: 28px; flex-wrap: wrap; }
+.tab-btn { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 18px; font-size: 13px; font-family: var(--font-family); color: var(--text-secondary); cursor: pointer; margin-bottom: -1px; white-space: nowrap; position: relative; }
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.active { color: var(--link-color); border-bottom-color: var(--link-color); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Tooltip on tab ──────────────────────────────────────── */
+.tab-btn[data-tooltip]::after { content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #24292f; color: #ffffff; font-size: 12px; font-weight: 400; padding: 6px 10px; border-radius: 4px; white-space: normal; width: max-content; max-width: 260px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 100; }
+.tab-btn[data-tooltip]:hover::after { opacity: 1; }
+
+/* ── Fact content — prose column ─────────────────────────── */
+.fact-content { max-width: 860px; margin: 0 auto; line-height: 1.75; color: var(--text-primary); font-size: 14px; }
+.fact-content h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px 0; color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h1 + p { margin-top: 6px; color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; }
+.fact-content h2 { font-size: 17px; font-weight: 700; margin: 36px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h3 { font-size: 14px; font-weight: 700; margin: 24px 0 8px 0; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; color: var(--text-secondary); }
+.fact-content p { margin: 10px 0; color: var(--text-primary); }
+.fact-content ul, .fact-content ol { margin: 10px 0 10px 22px; }
+.fact-content li { margin: 5px 0; }
+.fact-content a { color: var(--link-color); }
+.fact-content a:hover { text-decoration: underline; }
+
+/* ── Fact tables ─────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.fact-content table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+.fact-content thead { background: var(--bg-card); }
+.fact-content th { text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 14px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+.fact-content td { padding: 9px 14px; border-bottom: 1px solid var(--border-light); vertical-align: top; color: var(--text-primary); }
+.fact-content tr:last-child td { border-bottom: none; }
+.fact-content tbody tr:hover { background: #f6f8fa; }
+
+/* ── Fact code ───────────────────────────────────────────── */
+.fact-content code { font-family: var(--font-mono); font-size: 12px; background: #f0f1f3; padding: 2px 6px; border-radius: 4px; color: #c7254e; }
+.fact-content pre { background: #f6f8fa; border: 1px solid var(--border-light); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 14px 0; }
+.fact-content pre code { background: none; color: var(--text-primary); padding: 0; border-radius: 0; }
+.fact-content hr { border: none; border-top: 1px solid var(--border-light); margin: 28px 0; }
+.fact-content strong { font-weight: 600; }
+.fact-content em { font-style: italic; }
+.fact-content blockquote { border-left: 3px solid var(--border-color); margin: 12px 0; padding: 4px 16px; color: var(--text-secondary); }
+.fact-unavailable { padding: 32px 0; }
+.fact-unavailable h3 { font-size: 16px; font-weight: 600; color: var(--text-primary); text-transform: none; letter-spacing: 0; margin: 0 0 12px 0; }
+.fact-unavailable p { margin: 0 0 8px 0; color: var(--text-secondary); }
+.fact-unavailable ol, .fact-unavailable ul { margin: 0 0 0 22px; color: var(--text-primary); }
+.fact-unavailable li { margin: 6px 0; }
+
+/* ── Mermaid diagram card ─────────────────────────────────── */
+.mermaid { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 8px; padding: 24px 16px; margin: 20px 0; overflow-x: auto; text-align: center; cursor: pointer; position: relative; }
+.mermaid:hover { border-color: var(--border-color); }
+.mermaid svg { max-width: 100%; height: auto !important; display: inline-block; }
+.mermaid-zoom-hint { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--text-muted); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.mermaid:hover .mermaid-zoom-hint { opacity: 1; }
+
+/* ── Diagram lightbox ────────────────────────────────────── */
+.diagram-lightbox { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); align-items: center; justify-content: center; cursor: zoom-out; padding: 48px 32px; }
+.diagram-lightbox.open { display: flex; }
+.diagram-lightbox-inner { background: #ffffff; border-radius: 10px; padding: 32px; width: 88vw; max-height: 88vh; overflow: hidden; cursor: default; box-shadow: 0 24px 64px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; }
+.diagram-lightbox-inner svg { width: 100% !important; height: auto !important; max-height: 76vh; display: block; }
+.diagram-lightbox-close { position: fixed; top: 20px; right: 24px; background: #ffffff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 1001; }
+.diagram-lightbox-close:hover { background: var(--bg-card); }
+.diagram-lightbox-hint { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px; padding: 6px 14px; border-radius: 20px; pointer-events: none; white-space: nowrap; z-index: 1001; }
+</style>
+<script>
+window.__mermaidPending = [];
+window.__mermaidReady = false;
+window.__renderMermaidIn = function(container) {
+  if (container) { window.__mermaidPending.push(container); }
+};
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: false, theme: 'default', flowchart: { useMaxWidth: true }, sequence: { useMaxWidth: true } });
+
+window.__renderMermaidIn = function(container) {
+  var nodes = container ? container.querySelectorAll('.mermaid:not([data-processed])') : [];
+  if (nodes.length > 0) {
+    mermaid.run({ nodes: Array.from(nodes) }).then(function() {
+      nodes.forEach(function(node) {
+        if (!node.querySelector('.mermaid-zoom-hint')) {
+          var hint = document.createElement('span');
+          hint.className = 'mermaid-zoom-hint';
+          hint.textContent = 'Click to expand';
+          node.appendChild(hint);
+        }
+      });
+    });
+  }
+};
+
+var drained = new Set();
+(window.__mermaidPending || []).forEach(function(c) {
+  if (!drained.has(c)) { drained.add(c); window.__renderMermaidIn(c); }
+});
+window.__mermaidPending = [];
+window.__mermaidReady = true;
+
+function renderActivePanels() {
+  document.querySelectorAll('.tab-panel.active').forEach(function(p) {
+    if (!drained.has(p)) { drained.add(p); window.__renderMermaidIn(p); }
+  });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderActivePanels);
+} else {
+  renderActivePanels();
+}
+</script>
+</head><body>
+<div id="diagram-lightbox" class="diagram-lightbox" role="dialog" aria-modal="true">
+  <button class="diagram-lightbox-close" id="diagram-lightbox-close" aria-label="Close">&#x2715;</button>
+  <div class="diagram-lightbox-hint">Scroll to zoom &nbsp;&middot;&nbsp; Drag to pan &nbsp;&middot;&nbsp; Double-click to reset</div>
+  <div class="diagram-lightbox-inner" id="diagram-lightbox-inner"></div>
+</div>
+<div class="main">
+<h1>ApplicationCore</h1>
+<div class="report-card">
+  <h2>Component Information</h2>
+  <div class="report-card-body">
+    <div class="app-info-container">
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Component Name</span><span class="app-info-value">ApplicationCore</span></div>
+        <div class="app-info-row"><span class="app-info-label">Effort</span><span class="app-info-value" id="effort-display">L (total story points: 62)</span></div>
+      </div>
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Build Tools</span><span class="app-info-value">MSBuild</span></div>
+        <div class="app-info-row"><span class="app-info-label">Frameworks</span><span class="app-info-value">net8.0</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="tab-issues" data-tooltip="Issues detected in the source code">Issues</button>
+  <button class="tab-btn" data-tab="tab-arch" data-tooltip="How the app&#x27;s layers connect — from UI to data.">Architecture</button>
+  <button class="tab-btn" data-tab="tab-api" data-tooltip="Endpoints exposed by this app and how services communicate.">API Contracts</button>
+  <button class="tab-btn" data-tab="tab-config" data-tooltip="Environment settings, runtime profiles, and deployment manifests.">Configuration</button>
+  <button class="tab-btn" data-tab="tab-workflows" data-tooltip="Domain entities and the core flows users move through.">Business Workflows</button>
+  <button class="tab-btn" data-tab="tab-deps" data-tooltip="Libraries and frameworks this app depends on, grouped by category.">Dependencies</button>
+  <button class="tab-btn" data-tab="tab-data" data-tooltip="Database schema, entity relationships, and persistence behavior.">Data Model</button>
+</nav>
+<div id="tab-issues" class="tab-panel active">
+<div class="target-select-container">
+  <label for="target-select">Target Compute Service:</label>
+  <select id="target-select" onchange="onTargetChange(this.value)">
+    <option value="AppService.Windows">Azure App Service</option>
+    <option value="AppService.Linux">Azure Kubernetes Service</option>
+    <option value="AKS.Linux">Azure Container Apps</option>
+    <option value="AKS.Windows">Azure App Service Container</option>
+    <option value="ACA">Azure App Service Managed Instance</option>
+  </select>
+</div>
+<div class="report-card">
+  <h2>Issue Summary</h2>
+  <div class="report-card-body">
+    <div class="domain-summary-container" id="donut-container">
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-potential)" stroke-width="15" stroke-dasharray="152.44 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="64.47 219.91" stroke-dashoffset="-153.94"/>
+</svg>
+
+        <h3>Cloud Readiness</h3>
+        <div class="count">10 issues</div>
+      </div>
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-mandatory)" stroke-width="15" stroke-dasharray="120.67 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-potential)" stroke-width="15" stroke-dasharray="47.37 219.91" stroke-dashoffset="-122.17"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="47.37 219.91" stroke-dashoffset="-171.04"/>
+</svg>
+
+        <h3>Security</h3>
+        <div class="count">18 issues</div>
+      </div>
+    </div>
+    <div class="criticality-legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-mandatory)"></span>Mandatory</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-potential)"></span>Potential</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-optional)"></span>Optional</div>
+    </div>
+  </div>
+</div>
+<div class="filter-bar" id="filter-bar">
+  <div class="multi-select" id="domain-ms">
+    <button class="multi-select-btn" onclick="toggleMultiSelect('domain-ms')">Domain</button>
+    <div class="multi-select-dropdown">
+      <label class="multi-select-option"><input type="checkbox" value="cloud-readiness" onchange="onMultiSelectChange('domain-ms','Domain')"/> Cloud Readiness</label>
+      <label class="multi-select-option"><input type="checkbox" value="security" onchange="onMultiSelectChange('domain-ms','Domain')"/> Security</label>
+    </div>
+  </div>
+  <div class="multi-select" id="criticality-ms">
+    <button class="multi-select-btn" onclick="toggleMultiSelect('criticality-ms')">Criticality</button>
+    <div class="multi-select-dropdown">
+      <label class="multi-select-option"><input type="checkbox" value="mandatory" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Mandatory</label>
+      <label class="multi-select-option"><input type="checkbox" value="potential" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Potential</label>
+      <label class="multi-select-option"><input type="checkbox" value="optional" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Optional</label>
+    </div>
+  </div>
+  <a class="clear-filters" href="javascript:void(0)" onclick="clearAllFilters()">Clear all</a>
+</div>
+<div class="issue-section" data-domain="cloud-readiness">
+  <h2>Cloud Readiness</h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:5,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="5" data-default-severity="potential" data-rule="Security.0103" onclick="toggleRow('row-cloudreadiness-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-0">&#x276F;</button> Certificate management dependency detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/PublicApi/ApiTokenHelper.cs">tests/FunctionalTests/PublicApi/ApiTokenHelper.cs</span></td><td><span class="position">Line 45</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/PublicApi/ApiTokenHelper.cs">tests/FunctionalTests/PublicApi/ApiTokenHelper.cs</span></td><td><span class="position">Line 38</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/PublicApi/ApiTokenHelper.cs">tests/FunctionalTests/PublicApi/ApiTokenHelper.cs</span></td><td><span class="position">Line 38</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/PublicApi/ApiTokenHelper.cs">tests/FunctionalTests/PublicApi/ApiTokenHelper.cs</span></td><td><span class="position">Line 42</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/PublicApi/ApiTokenHelper.cs">tests/FunctionalTests/PublicApi/ApiTokenHelper.cs</span></td><td><span class="position">Line 42</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/PublicApi/ApiTokenHelper.cs">tests/FunctionalTests/PublicApi/ApiTokenHelper.cs</span></td><td><span class="position">Line 42</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/IdentityTokenClaimService.cs">src/Infrastructure/Identity/IdentityTokenClaimService.cs</span></td><td><span class="position">Line 42</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/IdentityTokenClaimService.cs">src/Infrastructure/Identity/IdentityTokenClaimService.cs</span></td><td><span class="position">Line 36</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/IdentityTokenClaimService.cs">src/Infrastructure/Identity/IdentityTokenClaimService.cs</span></td><td><span class="position">Line 36</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/IdentityTokenClaimService.cs">src/Infrastructure/Identity/IdentityTokenClaimService.cs</span></td><td><span class="position">Line 40</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/IdentityTokenClaimService.cs">src/Infrastructure/Identity/IdentityTokenClaimService.cs</span></td><td><span class="position">Line 40</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/IdentityTokenClaimService.cs">src/Infrastructure/Identity/IdentityTokenClaimService.cs</span></td><td><span class="position">Line 40</span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/Program.cs">src/PublicApi/Program.cs</span></td><td><span class="position">Line 62</span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/Program.cs">src/PublicApi/Program.cs</span></td><td><span class="position">Line 65</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/ApiTokenHelper.cs">tests/PublicApiIntegrationTests/ApiTokenHelper.cs</span></td><td><span class="position">Line 45</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/ApiTokenHelper.cs">tests/PublicApiIntegrationTests/ApiTokenHelper.cs</span></td><td><span class="position">Line 38</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/ApiTokenHelper.cs">tests/PublicApiIntegrationTests/ApiTokenHelper.cs</span></td><td><span class="position">Line 38</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/ApiTokenHelper.cs">tests/PublicApiIntegrationTests/ApiTokenHelper.cs</span></td><td><span class="position">Line 42</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/ApiTokenHelper.cs">tests/PublicApiIntegrationTests/ApiTokenHelper.cs</span></td><td><span class="position">Line 42</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/ApiTokenHelper.cs">tests/PublicApiIntegrationTests/ApiTokenHelper.cs</span></td><td><span class="position">Line 42</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Certificate management packages or configurations detected. This may indicate the application is using local or custom certificate handling, which could require adjustments when migrating to Azure. Consider using Azure Key Vault Certificates for secure storage, lifecycle management, and integration with Azure services.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="3" data-default-severity="potential" data-rule="HTTP.0001" onclick="toggleRow('row-cloudreadiness-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-1">&#x276F;</button> Access to external resources via HTTP is detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Program.cs">src/BlazorAdmin/Program.cs</span></td><td><span class="position">Line 22</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/CustomAuthStateProvider.cs">src/BlazorAdmin/CustomAuthStateProvider.cs</span></td><td><span class="position">Line 17</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/CustomAuthStateProvider.cs">src/BlazorAdmin/CustomAuthStateProvider.cs</span></td><td><span class="position">Line 23</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/HttpService.cs">src/BlazorAdmin/Services/HttpService.cs</span></td><td><span class="position">Line 12</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/HttpService.cs">src/BlazorAdmin/Services/HttpService.cs</span></td><td><span class="position">Line 17</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogLookupDataService.cs">src/BlazorAdmin/Services/CatalogLookupDataService.cs</span></td><td><span class="position">Line 21</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogLookupDataService.cs">src/BlazorAdmin/Services/CatalogLookupDataService.cs</span></td><td><span class="position">Line 25</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Pages/HomePageOnGet.cs">tests/FunctionalTests/Web/Pages/HomePageOnGet.cs</span></td><td><span class="position">Line 13</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Controllers/AccountControllerSignIn.cs">tests/FunctionalTests/Web/Controllers/AccountControllerSignIn.cs</span></td><td><span class="position">Line 18</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Controllers/OrderControllerIndex.cs">tests/FunctionalTests/Web/Controllers/OrderControllerIndex.cs</span></td><td><span class="position">Line 19</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Controllers/CatalogControllerIndex.cs">tests/FunctionalTests/Web/Controllers/CatalogControllerIndex.cs</span></td><td><span class="position">Line 14</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Pages/Basket/IndexTest.cs">tests/FunctionalTests/Web/Pages/Basket/IndexTest.cs</span></td><td><span class="position">Line 16</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Pages/Basket/CheckoutTest.cs">tests/FunctionalTests/Web/Pages/Basket/CheckoutTest.cs</span></td><td><span class="position">Line 16</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Pages/Basket/BasketPageCheckout.cs">tests/FunctionalTests/Web/Pages/Basket/BasketPageCheckout.cs</span></td><td><span class="position">Line 16</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/ProgramTest.cs">tests/PublicApiIntegrationTests/ProgramTest.cs</span></td><td><span class="position">Line 11</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Program.cs">src/Web/Program.cs</span></td><td><span class="position">Line 101</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Program.cs">src/Web/Program.cs</span></td><td><span class="position">Line 101</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/HealthChecks/ApiHealthCheck.cs">src/Web/HealthChecks/ApiHealthCheck.cs</span></td><td><span class="position">Line 23</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/HealthChecks/HomePageHealthCheck.cs">src/Web/HealthChecks/HomePageHealthCheck.cs</span></td><td><span class="position">Line 24</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Your application is trying to reach external resources via HTTP protocol.</p><p>For Managed Instance on App Service, secure connectivity to internal/on-prem HTTP services is managed via plan-level VNet integration and private endpoints. Keep inbound traffic restricted to 80/443; capture any required HTTP config in install scripts. Use Bastion JIT RDP only for diagnostics—persist all changes via install scripts. Outbound traffic does not impose similar restrictions.</p><p>While if targeting other Azure compute services, ensure the resources it is trying to reach are accessible from the Azure environment. If those HTTP requests are sent to internal services or services hosted on-prem, you probably will need to migrate those services to Azure as well.</p><p>Also, keep in mind that Azure App Service supports port 80 for HTTP and port 443 for HTTPS traffic. If you are using any other ports, you need to update them before moving to Azure.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="1" data-default-severity="potential" data-rule="Configuration.0003" onclick="toggleRow('row-cloudreadiness-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-2">&#x276F;</button> Local application configuration detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/wwwroot/appsettings.Development.json">src/BlazorAdmin/wwwroot/appsettings.Development.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/wwwroot/appsettings.Docker.json">src/BlazorAdmin/wwwroot/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/wwwroot/appsettings.json">src/BlazorAdmin/wwwroot/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.Development.json">src/PublicApi/appsettings.Development.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.Docker.json">src/PublicApi/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.Docker.json">src/PublicApi/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.json">src/PublicApi/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.json">src/PublicApi/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.json">src/PublicApi/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/appsettings.test.json">tests/PublicApiIntegrationTests/appsettings.test.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.Development.json">src/Web/appsettings.Development.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.Docker.json">src/Web/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.Docker.json">src/Web/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.json">src/Web/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.json">src/Web/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.json">src/Web/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Local application configuration detected. Azure App Configuration can be used as a centralized, cloud-based service for application settings that are currently stored in local configuration files. Moving this configuration to Azure App Configuration can help you externalize settings from code and deployment artifacts, centralize management across environments, and enable dynamic refresh and controlled access to configuration data.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="1" data-default-severity="potential" data-rule="Local.0006" onclick="toggleRow('row-cloudreadiness-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-3">&#x276F;</button> Hardcoded URLs detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/ApplicationCore/Services/UriComposer.cs">src/ApplicationCore/Services/UriComposer.cs</span></td><td><span class="position">Line 12</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 86</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 87</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 88</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 89</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 90</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 91</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 92</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 93</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 94</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 95</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 96</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Data/CatalogContextSeed.cs">src/Infrastructure/Data/CatalogContextSeed.cs</span></td><td><span class="position">Line 97</span></td></tr>
+            <tr><td><span class="file-path" title="tests/UnitTests/Builders/OrderBuilder.cs">tests/UnitTests/Builders/OrderBuilder.cs</span></td><td><span class="position">Line 11</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Your application has hardcoded URLs that might correspond to services that are not accessible on Azure.</p><p>Review and ensure that the application is attempting to access URLs that would be available from Azure. You might need to migrate those services to Azure too, this way you will get the benefit of lower latency in the cloud.</p><p>If your application needs to depend on services that run on-premises, you can connect your Azure and local networks with ExpressRoute, Hybrid Connections, or VPN solutions.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="3" data-default-severity="potential" data-rule="Connection.0001" onclick="toggleRow('row-cloudreadiness-4', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-4">&#x276F;</button> Connection string is detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-4" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.Docker.json">src/PublicApi/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.Docker.json">src/PublicApi/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.json">src/PublicApi/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.json">src/PublicApi/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.Docker.json">src/Web/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.Docker.json">src/Web/appsettings.Docker.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.json">src/Web/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.json">src/Web/appsettings.json</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Connection string detected. It may not be available when your app is migrated to Azure.</p><p>Review and ensure it works from Azure. If you are connecting to a database, you might need to migrate the database to Azure. There are multiple ways to do it:<br/>    1. Migrate to Azure SQL Database for additional benefits (see the link below).<br/>    2. Consider Azure SQL Managed Instance if you need features that are not available in Azure SQL Database and you don’t want to use a VM.<br/>    3. Migrate your database servers directly to SQL Server on Azure VMs.</p><p>To assess database migration effort, you can use Azure Migrate tool, see the link below.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="3" data-default-severity="potential" data-rule="Cache.0001" onclick="toggleRow('row-cloudreadiness-5', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-5">&#x276F;</button> Data caching is detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-5" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/PublicApi/Program.cs">src/PublicApi/Program.cs</span></td><td><span class="position">Line 51</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Program.cs">src/Web/Program.cs</span></td><td><span class="position">Line 65</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Your application is using a data cache.</p><p>Some caching solutions will only work on the local machine or within an on-premises network. Make sure that the cache your app is working with is available from Azure.</p><p>Use the link below to learn how caching solutions could be implemented in Azure.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="3" data-default-severity="potential" data-rule="Connection.0002" onclick="toggleRow('row-cloudreadiness-6', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-6">&#x276F;</button> Environment variables dependency detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-6" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/PublicApi/Properties/launchSettings.json">src/PublicApi/Properties/launchSettings.json</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Your application depends on environment variables which may also need to be set in the Azure environment it is deployed to.</p><p>Ensure you have a plan for setting those variables. Depending on the Azure solution you have chosen, there are different ways you can work with environment variables:<br/>    - For Azure App Service use Azure App Service environment variables (see a link below).<br/>    - For Azure Container App (ACA) or Azure Kubernetes Service (AKS) you can set environment variables in container instances (see link below).</p><p>Alternatively, you can use Azure services that can share settings between application such as Azure App Configuration and Azure Key Vault.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;mandatory&quot;}}' data-default-effort="3" data-default-severity="optional" data-rule="Security.0003" onclick="toggleRow('row-cloudreadiness-7', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-7">&#x276F;</button> Hardcoded sensitive data detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-7" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/ApplicationCore/Constants/AuthorizationConstants.cs">src/ApplicationCore/Constants/AuthorizationConstants.cs</span></td><td><span class="position">Line 10</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Controllers/AccountControllerSignIn.cs">tests/FunctionalTests/Web/Controllers/AccountControllerSignIn.cs</span></td><td><span class="position">Line 65</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Controllers/AccountControllerSignIn.cs">tests/FunctionalTests/Web/Controllers/AccountControllerSignIn.cs</span></td><td><span class="position">Line 85</span></td></tr>
+            <tr><td><span class="file-path" title="tests/FunctionalTests/Web/Pages/Basket/CheckoutTest.cs">tests/FunctionalTests/Web/Pages/Basket/CheckoutTest.cs</span></td><td><span class="position">Line 46</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/Migrations/20201202111612_InitialIdentityModel.Designer.cs">src/Infrastructure/Identity/Migrations/20201202111612_InitialIdentityModel.Designer.cs</span></td><td><span class="position">Line 187</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/Migrations/AppIdentityDbContextModelSnapshot.cs">src/Infrastructure/Identity/Migrations/AppIdentityDbContextModelSnapshot.cs</span></td><td><span class="position">Line 185</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/AuthEndpoints/AuthenticateEndpointTest.cs">tests/PublicApiIntegrationTests/AuthEndpoints/AuthenticateEndpointTest.cs</span></td><td><span class="position">Line 16</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/AuthEndpoints/AuthenticateEndpointTest.cs">tests/PublicApiIntegrationTests/AuthEndpoints/AuthenticateEndpointTest.cs</span></td><td><span class="position">Line 17</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Controllers/ManageController.cs">src/Web/Controllers/ManageController.cs</span></td><td><span class="position">Line 178</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Controllers/ManageController.cs">src/Web/Controllers/ManageController.cs</span></td><td><span class="position">Line 25</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Controllers/ManageController.cs">src/Web/Controllers/ManageController.cs</span></td><td><span class="position">Line 179</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Controllers/ManageController.cs">src/Web/Controllers/ManageController.cs</span></td><td><span class="position">Line 227</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Views/Manage/ManageNavPages.cs">src/Web/Views/Manage/ManageNavPages.cs</span></td><td><span class="position">Line 12</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Account/ResetPasswordViewModel.cs">src/Web/ViewModels/Account/ResetPasswordViewModel.cs</span></td><td><span class="position">Line 16</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Account/ResetPasswordViewModel.cs">src/Web/ViewModels/Account/ResetPasswordViewModel.cs</span></td><td><span class="position">Line 17</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Account/ResetPasswordViewModel.cs">src/Web/ViewModels/Account/ResetPasswordViewModel.cs</span></td><td><span class="position">Line 17</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Account/RegisterViewModel.cs">src/Web/ViewModels/Account/RegisterViewModel.cs</span></td><td><span class="position">Line 18</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Account/RegisterViewModel.cs">src/Web/ViewModels/Account/RegisterViewModel.cs</span></td><td><span class="position">Line 14</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Account/RegisterViewModel.cs">src/Web/ViewModels/Account/RegisterViewModel.cs</span></td><td><span class="position">Line 19</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Account/RegisterViewModel.cs">src/Web/ViewModels/Account/RegisterViewModel.cs</span></td><td><span class="position">Line 19</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/ChangePasswordViewModel.cs">src/Web/ViewModels/Manage/ChangePasswordViewModel.cs</span></td><td><span class="position">Line 18</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/ChangePasswordViewModel.cs">src/Web/ViewModels/Manage/ChangePasswordViewModel.cs</span></td><td><span class="position">Line 8</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/ChangePasswordViewModel.cs">src/Web/ViewModels/Manage/ChangePasswordViewModel.cs</span></td><td><span class="position">Line 14</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/ChangePasswordViewModel.cs">src/Web/ViewModels/Manage/ChangePasswordViewModel.cs</span></td><td><span class="position">Line 19</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/ChangePasswordViewModel.cs">src/Web/ViewModels/Manage/ChangePasswordViewModel.cs</span></td><td><span class="position">Line 19</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/SetPasswordViewModel.cs">src/Web/ViewModels/Manage/SetPasswordViewModel.cs</span></td><td><span class="position">Line 13</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/SetPasswordViewModel.cs">src/Web/ViewModels/Manage/SetPasswordViewModel.cs</span></td><td><span class="position">Line 9</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/SetPasswordViewModel.cs">src/Web/ViewModels/Manage/SetPasswordViewModel.cs</span></td><td><span class="position">Line 14</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/ViewModels/Manage/SetPasswordViewModel.cs">src/Web/ViewModels/Manage/SetPasswordViewModel.cs</span></td><td><span class="position">Line 14</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs">src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs</span></td><td><span class="position">Line 74</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs">src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs</span></td><td><span class="position">Line 55</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs">src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs</span></td><td><span class="position">Line 51</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs">src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs</span></td><td><span class="position">Line 56</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs">src/Web/Areas/Identity/Pages/Account/Register.cshtml.cs</span></td><td><span class="position">Line 56</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Hardcoded sensitive data detected.</p><p>If you are targeting Managed Instance on Azure App Service, externalize secrets to Key Vault/App Configuration; use managed identity instead of passwords or embedded connection strings.</p><p>While if targeting other Azure compute services:</p><p>Avoid placing sensitive data such as passwords, ids, tokens etc., directly in config files and code since it compromises the security of your application.</p><p>Use Azure App Configuration or Azure KeyVault to store secrets.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;},&quot;ACA&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:1,&quot;severity&quot;:&quot;optional&quot;}}' data-default-effort="1" data-default-severity="optional" data-rule="Perf.0001" onclick="toggleRow('row-cloudreadiness-8', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-8">&#x276F;</button> Synchronous API usage detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-8" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 50</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 66</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 85</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 52</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 68</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 87</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 51</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 67</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/CatalogItemService.cs">src/BlazorAdmin/Services/CatalogItemService.cs</span></td><td><span class="position">Line 86</span></td></tr>
+            <tr><td><span class="file-path" title="tests/PublicApiIntegrationTests/CatalogItemEndpoints/CatalogItemListPagedEndpoint.cs">tests/PublicApiIntegrationTests/CatalogItemEndpoints/CatalogItemListPagedEndpoint.cs</span></td><td><span class="position">Line 67</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Synchronous API usage detected.</p><p>Using synchronous APIs can lead to more performance issues in Azure compared to on-premises environments due to different latency profiles. Consider adopting asynchronous code patterns.</p><p>In heavily loaded systems, especially where the I/O is substantial, using asynchronous patterns can improve overall throughput and performance. Asynchronous APIs enable a small pool of threads to manage thousands of concurrent requests without waiting on blocking calls. Instead of waiting for a long-running synchronous task to finish, the thread can handle another request. Conversely, numerous synchronous blocking calls can cause thread pool starvation and degrade response times.</p><p>Refer to the links below to learn more about asynchronous programming.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;}}' data-default-effort="3" data-default-severity="optional" data-rule="Scale.0001" onclick="toggleRow('row-cloudreadiness-9', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-9">&#x276F;</button> Static content detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-9" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/BlazorAdmin.csproj">src/BlazorAdmin/BlazorAdmin.csproj</span></td><td><span class="position"></span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Web.csproj">src/Web/Web.csproj</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Static content detected.</p><p>Your current approach of serving static content directly might lead to increased costs, performance issues, maintenance challenges (requiring application redeployment for content changes), and security risks.</p><p>Consider moving static content to Azure Blob Storage and adding Azure CDN.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+<div class="issue-section" data-domain="security">
+  <h2>Security <span class="badge-experimental" title="These issues were generated by AI and may contain inaccuracies or incomplete information. Please review carefully.">Experimental</span></h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-0">&#x276F;</button> CVE-2026-128082: AutoMapper: Uncontrolled Recursion with Constructor Parameters</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/PublicApi/PublicApi.csproj:13">src/PublicApi/PublicApi.csproj:13</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Web.csproj:18">src/Web/Web.csproj:18</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-6vhm-j9h7-f9gh" target="_blank" rel="noopener noreferrer">CVE-2026-128082</a> — AutoMapper: Uncontrolled Recursion with Constructor Parameters</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>AutoMapper (vulnerable range: &gt;= 16.0.0, &lt; 16.3.0; location: src/PublicApi/PublicApi.csproj:13, src/Web/Web.csproj:18); first patched version: 16.3.0</li><li>AutoMapper (vulnerable range: &lt; 15.1.4; location: src/PublicApi/PublicApi.csproj:13, src/Web/Web.csproj:18); first patched version: 15.1.4</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-1">&#x276F;</button> CVE-2026-128081: AutoMapper: Denial of Service via uncontrolled recursion that bypasses MaxDepth</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/PublicApi/PublicApi.csproj:13">src/PublicApi/PublicApi.csproj:13</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Web.csproj:18">src/Web/Web.csproj:18</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-gpwp-5797-mjff" target="_blank" rel="noopener noreferrer">CVE-2026-128081</a> — AutoMapper: Denial of Service via uncontrolled recursion that bypasses MaxDepth</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>AutoMapper (vulnerable range: &gt;= 16.0.0, &lt; 16.3.0; location: src/PublicApi/PublicApi.csproj:13, src/Web/Web.csproj:18); first patched version: 16.3.0</li><li>AutoMapper (vulnerable range: &lt; 15.1.4; location: src/PublicApi/PublicApi.csproj:13, src/Web/Web.csproj:18); first patched version: 15.1.4</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-2">&#x276F;</button> CVE-2026-96230: Microsoft Security Advisory CVE-2026-96230 - ASP.NET Core Remote Code Execution Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/Web/Web.csproj:23">src/Web/Web.csproj:23</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-qjpx-jqm5-h2c4" target="_blank" rel="noopener noreferrer">CVE-2026-96230</a> — Microsoft Security Advisory CVE-2026-96230 - ASP.NET Core Remote Code Execution Vulnerability</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>Microsoft.AspNetCore.Components.WebAssembly.Server (vulnerable range: &gt;= 10.0.0, &lt;= 10.0.12; location: src/Web/Web.csproj:23); first patched version: 10.0.13</li><li>Microsoft.AspNetCore.Components.WebAssembly.Server (vulnerable range: &gt;= 11.0.0-preview.1, &lt;= 11.0.0-rc.1; location: src/Web/Web.csproj:23); first patched version: 11.0.0-rc.2</li><li>Microsoft.AspNetCore.Components.WebAssembly.Server (vulnerable range: &gt;= 8.0.0, &lt;= 8.0.31; location: src/Web/Web.csproj:23); first patched version: 8.0.32</li><li>Microsoft.AspNetCore.Components.WebAssembly.Server (vulnerable range: &gt;= 9.0.0, &lt;= 9.0.20; location: src/Web/Web.csproj:23); first patched version: 9.0.21</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-3">&#x276F;</button> CVE-2026-32933: AutoMapper Vulnerable to Denial of Service (DoS) via Uncontrolled Recursion</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/PublicApi/PublicApi.csproj:13">src/PublicApi/PublicApi.csproj:13</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/Web.csproj:18">src/Web/Web.csproj:18</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-rvv3-g6hj-g44x" target="_blank" rel="noopener noreferrer">CVE-2026-32933</a> — AutoMapper Vulnerable to Denial of Service (DoS) via Uncontrolled Recursion</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>AutoMapper (vulnerable range: &gt;= 16.0.0, &lt; 16.1.1; location: src/PublicApi/PublicApi.csproj:13, src/Web/Web.csproj:18); first patched version: 16.1.1</li><li>AutoMapper (vulnerable range: &lt; 15.1.1; location: src/PublicApi/PublicApi.csproj:13, src/Web/Web.csproj:18); first patched version: 15.1.1</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-4', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-4">&#x276F;</button> CVE-2024-43483: Microsoft Security Advisory CVE-2024-43483 | .NET Denial of Service Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-4" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-qj66-m88j-hmgj" target="_blank" rel="noopener noreferrer">CVE-2024-43483</a> — Microsoft Security Advisory CVE-2024-43483 | .NET Denial of Service Vulnerability</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>Microsoft.Extensions.Caching.Memory (vulnerable range: &gt;= 8.0.0-preview.1.23110.8, &lt;= 8.0.0; location: transitive dependency; no direct package declaration found); first patched version: 8.0.1</li><li>Microsoft.Extensions.Caching.Memory (vulnerable range: &gt;= 9.0.0-preview.1.24080.9, &lt;= 9.0.0-rc.1.24431.7; location: transitive dependency; no direct package declaration found); first patched version: 9.0.0-rc.2.24473.5</li><li>Microsoft.Extensions.Caching.Memory (vulnerable range: &gt;= 6.0.0-preview.1.21102.12, &lt;= 6.0.1; location: transitive dependency; no direct package declaration found); first patched version: 6.0.2</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-5', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-5">&#x276F;</button> CVE-2024-0057: NuGet Client Security Feature Bypass Vulnerability </div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-5" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-68w7-72jg-6qpp" target="_blank" rel="noopener noreferrer">CVE-2024-0057</a> — NuGet Client Security Feature Bypass Vulnerability </p><p>Severity: CRITICAL</p><p>Affected dependencies:</p><ul><li>NuGet.Packaging (vulnerable range: &gt;= 4.6.0, &lt; 5.11.6; location: transitive dependency; no direct package declaration found); first patched version: 5.11.6</li><li>NuGet.Packaging (vulnerable range: &gt;= 6.0.0, &lt; 6.0.6; location: transitive dependency; no direct package declaration found); first patched version: 6.0.6</li><li>NuGet.Packaging (vulnerable range: &gt;= 6.3.0, &lt; 6.3.4; location: transitive dependency; no direct package declaration found); first patched version: 6.3.4</li><li>NuGet.Packaging (vulnerable range: &gt;= 6.4.0, &lt; 6.4.3; location: transitive dependency; no direct package declaration found); first patched version: 6.4.3</li><li>NuGet.Packaging (vulnerable range: &gt;= 6.6.0, &lt; 6.6.2; location: transitive dependency; no direct package declaration found); first patched version: 6.6.2</li><li>NuGet.Packaging (vulnerable range: = 6.7.0; location: transitive dependency; no direct package declaration found); first patched version: 6.7.1</li><li>NuGet.Packaging (vulnerable range: = 6.8.0; location: transitive dependency; no direct package declaration found); first patched version: 6.8.1</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-6', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-6">&#x276F;</button> CVE-2023-29337: NuGet Client Remote Code Execution Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-6" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-6qmf-mmc7-6c2p" target="_blank" rel="noopener noreferrer">CVE-2023-29337</a> — NuGet Client Remote Code Execution Vulnerability</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>NuGet.Common (vulnerable range: &gt;= 6.2.0, &lt; 6.2.4; location: transitive dependency; no direct package declaration found); first patched version: 6.2.4</li><li>NuGet.Common (vulnerable range: &gt;= 6.3.0, &lt; 6.3.3; location: transitive dependency; no direct package declaration found); first patched version: 6.3.3</li><li>NuGet.Common (vulnerable range: &gt;= 6.4.0, &lt; 6.4.2; location: transitive dependency; no direct package declaration found); first patched version: 6.4.2</li><li>NuGet.Common (vulnerable range: = 6.5.0; location: transitive dependency; no direct package declaration found); first patched version: 6.5.1</li><li>NuGet.Common (vulnerable range: = 6.6.0; location: transitive dependency; no direct package declaration found); first patched version: 6.6.1</li><li>NuGet.Protocol (vulnerable range: &gt;= 6.2.0, &lt; 6.2.4; location: transitive dependency; no direct package declaration found); first patched version: 6.2.4</li><li>NuGet.Protocol (vulnerable range: &gt;= 6.3.0, &lt; 6.3.3; location: transitive dependency; no direct package declaration found); first patched version: 6.3.3</li><li>NuGet.Protocol (vulnerable range: &gt;= 6.4.0, &lt; 6.4.2; location: transitive dependency; no direct package declaration found); first patched version: 6.4.2</li><li>NuGet.Protocol (vulnerable range: = 6.5.0; location: transitive dependency; no direct package declaration found); first patched version: 6.5.1</li><li>NuGet.Protocol (vulnerable range: = 6.6.0; location: transitive dependency; no direct package declaration found); first patched version: 6.6.1</li><li>NuGet.Common (vulnerable range: &gt;= 6.0.0, &lt; 6.0.5; location: transitive dependency; no direct package declaration found); first patched version: 6.0.5</li><li>NuGet.Protocol (vulnerable range: &gt;= 6.0.0, &lt; 6.0.5; location: transitive dependency; no direct package declaration found); first patched version: 6.0.5</li><li>NuGet.Common (vulnerable range: &gt;= 4.6.0, &lt; 5.11.5; location: transitive dependency; no direct package declaration found); first patched version: 5.11.5</li><li>NuGet.Protocol (vulnerable range: &gt;= 4.7.0, &lt; 5.11.5; location: transitive dependency; no direct package declaration found); first patched version: 5.11.5</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-7', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-7">&#x276F;</button> CVE-2024-38095: Microsoft Security Advisory CVE-2024-38095 | .NET Denial of Service Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-7" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-447r-wph3-92pm" target="_blank" rel="noopener noreferrer">CVE-2024-38095</a> — Microsoft Security Advisory CVE-2024-38095 | .NET Denial of Service Vulnerability</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>System.Formats.Asn1 (vulnerable range: &gt;= 5.0.0-preview.7.20364.11, &lt; 6.0.1; location: transitive dependency; no direct package declaration found); first patched version: 6.0.1</li><li>System.Formats.Asn1 (vulnerable range: &gt;= 7.0.0-preview.1.22076.8, &lt; 8.0.1; location: transitive dependency; no direct package declaration found); first patched version: 8.0.1</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-8', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-8">&#x276F;</button> CVE-2024-43485: Microsoft Security Advisory CVE-2024-43485 | .NET Denial of Service Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-8" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/ApplicationCore/ApplicationCore.csproj:13">src/ApplicationCore/ApplicationCore.csproj:13</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-8g4q-xg66-9fp4" target="_blank" rel="noopener noreferrer">CVE-2024-43485</a> — Microsoft Security Advisory CVE-2024-43485 | .NET Denial of Service Vulnerability</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>System.Text.Json (vulnerable range: &gt;= 8.0.0, &lt;= 8.0.4; location: src/ApplicationCore/ApplicationCore.csproj:13); first patched version: 8.0.5</li><li>System.Text.Json (vulnerable range: &gt;= 6.0.0, &lt;= 6.0.9; location: src/ApplicationCore/ApplicationCore.csproj:13); first patched version: 6.0.10</li><li>System.Text.Json (vulnerable range: &gt;= 8.0.0, &lt;= 8.0.4; location: src/ApplicationCore/ApplicationCore.csproj:13); first patched version: 8.0.5</li><li>System.Text.Json (vulnerable range: &gt;= 6.0.0, &lt;= 6.0.9; location: src/ApplicationCore/ApplicationCore.csproj:13); first patched version: 6.0.10</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" onclick="toggleRow('row-security-9', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-9">&#x276F;</button> CVE-2024-30105: Microsoft Security Advisory CVE-2024-30105 | .NET Denial of Service Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-9" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/ApplicationCore/ApplicationCore.csproj:13">src/ApplicationCore/ApplicationCore.csproj:13</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-hh2w-p6rv-4g7w" target="_blank" rel="noopener noreferrer">CVE-2024-30105</a> — Microsoft Security Advisory CVE-2024-30105 | .NET Denial of Service Vulnerability</p><p>Severity: HIGH</p><p>Affected dependencies:</p><ul><li>System.Text.Json (vulnerable range: &gt;= 7.0.0, &lt; 8.0.4; location: src/ApplicationCore/ApplicationCore.csproj:13); first patched version: 8.0.4</li><li>System.Text.Json (vulnerable range: &gt;= 7.0.0, &lt; 8.0.4; location: src/ApplicationCore/ApplicationCore.csproj:13); first patched version: 8.0.4</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-10', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-10">&#x276F;</button> CWE-321: Use of Hard-coded Cryptographic Key</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-10" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/ApplicationCore/Constants/AuthorizationConstants.cs">src/ApplicationCore/Constants/AuthorizationConstants.cs</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/IdentityTokenClaimService.cs">src/Infrastructure/Identity/IdentityTokenClaimService.cs</span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/Program.cs">src/PublicApi/Program.cs</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product uses a hard-coded, unchangeable cryptographic key.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-11', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-11">&#x276F;</button> CWE-672: Operation on a Resource after Expiration or Release</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-11" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Helpers/ToastComponent.cs">src/BlazorAdmin/Helpers/ToastComponent.cs</span></td></tr>
+            <tr><td><span class="file-path" title="src/BlazorAdmin/Services/ToastService.cs">src/BlazorAdmin/Services/ToastService.cs</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product uses, accesses, or otherwise operates on a resource after that resource has been expired, released, or revoked.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-12', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-12">&#x276F;</button> CWE-778: Insufficient Logging</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-security-12" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/PublicApi/AuthEndpoints/AuthenticateEndpoint.cs">src/PublicApi/AuthEndpoints/AuthenticateEndpoint.cs</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>When a security-critical event occurs, the product either does not record the event or omits important details about the event when logging it.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-13', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-13">&#x276F;</button> CVE-2024-27086: MSAL.NET applications targeting Xamarin Android and .NET Android (MAUI) susceptible to local denial of service</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-13" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-x674-v45j-fwxw" target="_blank" rel="noopener noreferrer">CVE-2024-27086</a> — MSAL.NET applications targeting Xamarin Android and .NET Android (MAUI) susceptible to local denial of service</p><p>Severity: LOW</p><p>Affected dependencies:</p><ul><li>Microsoft.Identity.Client (vulnerable range: &gt;= 4.48.0, &lt; 4.59.1; location: transitive dependency; no direct package declaration found); first patched version: 4.59.1</li><li>Microsoft.Identity.Client (vulnerable range: &gt;= 4.60.0, &lt; 4.60.3; location: transitive dependency; no direct package declaration found); first patched version: 4.60.3</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-14', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-14">&#x276F;</button> CWE-259: Use of Hard-coded Password</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-14" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/ApplicationCore/Constants/AuthorizationConstants.cs">src/ApplicationCore/Constants/AuthorizationConstants.cs</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/AppIdentityDbContextSeed.cs">src/Infrastructure/Identity/AppIdentityDbContextSeed.cs</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.Docker.json">src/Web/appsettings.Docker.json</span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.Docker.json">src/PublicApi/appsettings.Docker.json</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product contains a hard-coded password, which it uses for its own inbound authentication or for outbound communication to external components.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-15', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-15">&#x276F;</button> CWE-798: Use of Hard-coded Credentials</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-15" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/ApplicationCore/Constants/AuthorizationConstants.cs">src/ApplicationCore/Constants/AuthorizationConstants.cs</span></td></tr>
+            <tr><td><span class="file-path" title="src/Infrastructure/Identity/AppIdentityDbContextSeed.cs">src/Infrastructure/Identity/AppIdentityDbContextSeed.cs</span></td></tr>
+            <tr><td><span class="file-path" title="src/Web/appsettings.Docker.json">src/Web/appsettings.Docker.json</span></td></tr>
+            <tr><td><span class="file-path" title="src/PublicApi/appsettings.Docker.json">src/PublicApi/appsettings.Docker.json</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product contains hard-coded credentials, such as a password or cryptographic key.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-16', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-16">&#x276F;</button> CVE-2024-35255: Azure Identity Libraries and Microsoft Authentication Library Elevation of Privilege Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-16" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/Web/Web.csproj:20">src/Web/Web.csproj:20</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-m5vv-6r4h-3vj9" target="_blank" rel="noopener noreferrer">CVE-2024-35255</a> — Azure Identity Libraries and Microsoft Authentication Library Elevation of Privilege Vulnerability</p><p>Severity: MEDIUM</p><p>Affected dependencies:</p><ul><li>Azure.Identity (vulnerable range: &lt; 1.11.4; location: src/Web/Web.csproj:20); first patched version: 1.11.4</li><li>Microsoft.Identity.Client (vulnerable range: &gt;= 4.49.1, &lt; 4.60.4; location: transitive dependency; no direct package declaration found); first patched version: 4.60.4</li><li>Microsoft.Identity.Client (vulnerable range: &gt;= 4.61.0, &lt; 4.61.3; location: transitive dependency; no direct package declaration found); first patched version: 4.61.3</li><li>Azure.Identity (vulnerable range: &lt; 1.11.4; location: src/Web/Web.csproj:20); first patched version: 1.11.4</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-17', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-17">&#x276F;</button> CVE-2024-29992: Azure Identity Library for .NET Information Disclosure Vulnerability</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-17" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="src/Web/Web.csproj:20">src/Web/Web.csproj:20</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p><a href="https://github.com/advisories/GHSA-wvxc-855f-jvrv" target="_blank" rel="noopener noreferrer">CVE-2024-29992</a> — Azure Identity Library for .NET Information Disclosure Vulnerability</p><p>Severity: MEDIUM</p><p>Affected dependencies:</p><ul><li>Azure.Identity (vulnerable range: &lt; 1.11.0; location: src/Web/Web.csproj:20); first patched version: 1.11.0</li><li>Azure.Identity (vulnerable range: &lt; 1.11.0; location: src/Web/Web.csproj:20); first patched version: 1.11.0</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</div><!-- #tab-issues -->
+<div id="tab-arch" class="tab-panel">
+  <div class="fact-content"><h1 id="architecture-diagram">Architecture Diagram</h1>
+<p>eShopOnWeb is a .NET e-commerce application with a server-rendered storefront, a hosted Blazor administration client, and a separate catalog/authentication API. The Web and API applications share application and infrastructure libraries and persist to SQL Server databases.</p>
+<h2 id="application-architecture">Application Architecture</h2>
+<div class="mermaid">
+flowchart TD
+    subgraph Client["Client Layer"]
+        Browser["Customer or Admin Browser"]
+    end
+    subgraph Presentation["Presentation Layer"]
+        Web["Web MVC and Razor App"]
+        Blazor["Hosted Blazor Admin"]
+        Api["Public API"]
+    end
+    subgraph Core["Application Layer"]
+        Services["ApplicationCore Services and Specifications"]
+        Repositories["Repository Interfaces"]
+    end
+    subgraph Data["Infrastructure Layer"]
+        Ef["Entity Framework Core"]
+        CatalogDb[("Catalog SQL Database")]
+        IdentityDb[("Identity SQL Database")]
+    end
+    subgraph External["External Configuration"]
+        KeyVault["Azure Key Vault in production Web environment"]
+    end
+
+    Browser -->|"storefront and administration requests"| Web
+    Web -->|"serves"| Blazor
+    Blazor -->|"catalog API HTTP requests"| Api
+    Web -->|"in-process business operations"| Services
+    Api -->|"catalog and authentication operations"| Services
+    Services -->|"queries and commands"| Repositories
+    Repositories -->|"implemented by Infrastructure"| Ef
+    Ef -->|"catalog persistence"| CatalogDb
+    Ef -->|"user and identity persistence"| IdentityDb
+    Web -->|"loads production connection settings"| KeyVault
+</div>
+<h3 id="technology-stack-summary">Technology Stack Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Layer</th><th>Technology</th><th>Version</th><th>Purpose</th>
+</tr></thead><tbody>
+<tr><td>Runtime</td><td>.NET / ASP.NET Core</td><td>.NET 8; ASP.NET Core 8.0.2</td><td>Web and API hosting</td></tr>
+<tr><td>Presentation</td><td>ASP.NET Core MVC, Razor Pages, hosted Blazor WebAssembly</td><td>.NET 8</td><td>Storefront, account pages, and administration</td></tr>
+<tr><td>API</td><td>Minimal API endpoints and ASP.NET Core endpoint handlers</td><td>.NET 8</td><td>Catalog and authentication contracts</td></tr>
+<tr><td>Application</td><td>Ardalis.Specification, MediatR</td><td>7.0.0, 12.0.1</td><td>Business services, query specifications, and request handling</td></tr>
+<tr><td>Persistence</td><td>Entity Framework Core</td><td>8.0.2</td><td>SQL Server and in-memory persistence</td></tr>
+<tr><td>Identity</td><td>ASP.NET Core Identity and JWT authentication</td><td>8.0.2 / JWT 7.3.1</td><td>User management, cookies, and API tokens</td></tr>
+<tr><td>Database</td><td>SQL Server / Azure SQL Edge in Compose</td><td>SQL Server; Azure SQL Edge image</td><td>Catalog and identity storage</td></tr>
+<tr><td>Configuration</td><td>ASP.NET Core configuration and Azure Key Vault</td><td>Azure.Identity 1.10.4</td><td>Environment configuration and production secrets</td></tr>
+</tbody></table></div>
+<h3 id="data-storage-external-services">Data Storage & External Services</h3>
+<p>The application uses separate catalog and identity <code>DbContext</code> instances, which can use SQL Server or in-memory databases. Local configuration targets SQL Server LocalDB; Docker Compose uses an Azure SQL Edge container. In the Web production path, database connection settings are resolved through Azure Key Vault using the configured credential chain. No payment processor or message broker integration was identified.</p>
+<h3 id="key-architectural-decisions">Key Architectural Decisions</h3>
+<ul>
+<li>The storefront and Public API are separate hosts but share ApplicationCore and Infrastructure code.</li>
+<li>Persistence is centralized behind repository interfaces and EF Core implementations; domain operations use specifications.</li>
+<li>Blazor Admin is hosted by the Web application and communicates with the Public API over HTTP.</li>
+</ul>
+<h2 id="component-relationships">Component Relationships</h2>
+<div class="mermaid">
+flowchart LR
+    subgraph Presentation["Presentation"]
+        Razor["MVC and Razor Pages"]
+        Admin["Blazor Admin Client"]
+        Endpoints["Public API Endpoints"]
+    end
+    subgraph Business["Business Logic"]
+        BasketSvc["BasketService"]
+        OrderSvc["OrderService"]
+        Queries["Application Specifications"]
+    end
+    subgraph Persistence["Data Access"]
+        Repo["EfRepository"]
+        Contexts["CatalogContext and AppIdentityDbContext"]
+    end
+    subgraph CrossCutting["Cross-Cutting"]
+        Identity["ASP.NET Core Identity and JWT"]
+        Cache["Memory Cache and Browser Local Storage"]
+        Middleware["Authentication, Authorization, and Exception Middleware"]
+    end
+
+    Razor -->|"calls"| BasketSvc
+    Razor -->|"checkout"| OrderSvc
+    Admin -->|"HTTP"| Endpoints
+    Endpoints -->|"uses"| Queries
+    Endpoints -->|"catalog operations"| Repo
+    BasketSvc -->|"loads basket specifications"| Queries
+    BasketSvc -->|"persists basket"| Repo
+    OrderSvc -->|"loads basket and catalog"| Repo
+    OrderSvc -->|"persists order"| Repo
+    Repo -->|"EF Core"| Contexts
+    Identity -.->|"protects account and API operations"| Razor
+    Identity -.->|"protects token endpoints"| Endpoints
+    Cache -.->|"catalog and session data"| Razor
+    Middleware -.->|"request pipeline"| Endpoints
+</div>
+<h3 id="component-inventory">Component Inventory</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Layer</th><th>Type</th><th>Responsibility</th>
+</tr></thead><tbody>
+<tr><td>Web</td><td>Presentation</td><td>ASP.NET Core host</td><td>Storefront, account, checkout, health checks, and Blazor hosting</td></tr>
+<tr><td>Blazor Admin</td><td>Presentation</td><td>Blazor WebAssembly client</td><td>Catalog administration through the Public API</td></tr>
+<tr><td>PublicApi</td><td>Presentation</td><td>HTTP API host</td><td>Catalog queries/updates and user authentication</td></tr>
+<tr><td>BasketService</td><td>Business Logic</td><td>Application service</td><td>Basket creation, updates, and anonymous-to-user transfer</td></tr>
+<tr><td>OrderService</td><td>Business Logic</td><td>Application service</td><td>Builds and persists orders from basket contents</td></tr>
+<tr><td>Specifications</td><td>Business Logic</td><td>Query specifications</td><td>Reusable catalog, basket, and order query shapes</td></tr>
+<tr><td>EfRepository</td><td>Data Access</td><td>EF Core repository</td><td>Implements generic repository operations</td></tr>
+<tr><td>CatalogContext</td><td>Data Access</td><td>EF Core DbContext</td><td>Catalog, basket, and order persistence</td></tr>
+<tr><td>AppIdentityDbContext</td><td>Data Access</td><td>Identity DbContext</td><td>Identity user and role persistence</td></tr>
+<tr><td>ASP.NET Core Identity/JWT</td><td>Cross-Cutting</td><td>Authentication</td><td>Web cookie identity and Public API bearer-token authentication</td></tr>
+<tr><td>Cache services</td><td>Cross-Cutting</td><td>Memory/browser cache</td><td>Short-lived storefront and Blazor catalog caching</td></tr>
+</tbody></table></div></div>
+</div>
+<div id="tab-api" class="tab-panel">
+  <div class="fact-content"><h1 id="api-service-communication-contracts">API & Service Communication Contracts</h1>
+<p>The application exposes catalog and authentication endpoints through the Public API, alongside MVC/Razor storefront routes. Blazor Admin calls the Public API synchronously over HTTP; the Web storefront otherwise uses in-process application services and repositories.</p>
+<h2 id="service-catalog">Service Catalog</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Port</th><th>Category</th><th>Purpose</th>
+</tr></thead><tbody>
+<tr><td>Web</td><td>5000 / 5001 local; 5106 Docker host</td><td>API Layer / Web UI</td><td>Storefront, account flows, checkout, health checks, and hosted Blazor client</td></tr>
+<tr><td>PublicApi</td><td>5098 / 5099 local; 5200 Docker host</td><td>API Layer</td><td>Catalog operations, authentication, Swagger</td></tr>
+<tr><td>Blazor Admin</td><td>Hosted by Web; no separate deployment port</td><td>Presentation module</td><td>Catalog administration UI</td></tr>
+<tr><td>SQL Server</td><td>LocalDB default; 1433 Docker</td><td>Infrastructure</td><td>Catalog and identity database storage</td></tr>
+</tbody></table></div>
+<h2 id="api-endpoints-inventory">API Endpoints Inventory</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Method</th><th>Path</th><th>Request Type</th><th>Response Type</th>
+</tr></thead><tbody>
+<tr><td>PublicApi</td><td>GET</td><td><code>/api/catalog-items</code></td><td>Query: page size/index, brand ID, type ID</td><td><code>ListPagedCatalogItemResponse</code> with catalog DTOs</td></tr>
+<tr><td>PublicApi</td><td>GET</td><td><code>/api/catalog-items/{catalogItemId}</code></td><td>Path: integer catalog item ID</td><td><code>GetByIdCatalogItemResponse</code>; 404 when absent</td></tr>
+<tr><td>PublicApi</td><td>POST</td><td><code>/api/catalog-items</code></td><td><code>CreateCatalogItemRequest</code> JSON body</td><td>Create response with the created item</td></tr>
+<tr><td>PublicApi</td><td>PUT</td><td><code>/api/catalog-items</code></td><td>Update catalog item JSON body</td><td>Update response</td></tr>
+<tr><td>PublicApi</td><td>DELETE</td><td><code>/api/catalog-items/{catalogItemId}</code></td><td>Path: integer catalog item ID</td><td>Delete response</td></tr>
+<tr><td>PublicApi</td><td>GET</td><td><code>/api/catalog-brands</code></td><td>None</td><td><code>CatalogBrandListEndpoint</code> response</td></tr>
+<tr><td>PublicApi</td><td>GET</td><td><code>/api/catalog-types</code></td><td>None</td><td><code>CatalogTypeListEndpoint</code> response</td></tr>
+<tr><td>PublicApi</td><td>POST</td><td><code>/api/authenticate</code></td><td><code>AuthenticateRequest</code> JSON body</td><td><code>AuthenticateResponse</code>; token on successful authentication</td></tr>
+<tr><td>Web</td><td>MVC/Razor</td><td>Controller and page routes</td><td>Route, form, and query values</td><td>MVC views, Razor pages, or JSON controller responses</td></tr>
+</tbody></table></div>
+<p>Catalog mutation endpoints require administrator authorization. API paths do not include an explicit version segment or header-based version scheme.</p>
+<h2 id="management-observability-endpoints">Management & Observability Endpoints</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Endpoint</th><th>Custom Metrics</th>
+</tr></thead><tbody>
+<tr><td>Web</td><td><code>/health</code></td><td>Health-check JSON for registered checks</td></tr>
+<tr><td>Web</td><td><code>/home_page_health_check</code></td><td>Home-page availability check</td></tr>
+<tr><td>Web</td><td><code>/api_health_check</code></td><td>Public API availability check</td></tr>
+<tr><td>Web</td><td><code>/allservices</code></td><td>Development service-registration diagnostics</td></tr>
+<tr><td>PublicApi</td><td><code>/swagger</code></td><td>Swagger UI and OpenAPI document in the configured development pipeline</td></tr>
+</tbody></table></div>
+<p>No custom metrics exporter or metric registration was identified.</p>
+<h2 id="dtos-contracts">DTOs & Contracts</h2>
+<p>The API uses endpoint-specific request and response types, including <code>CreateCatalogItemRequest</code>, <code>AuthenticateRequest</code>, <code>AuthenticateResponse</code>, <code>CatalogItemDto</code>, <code>GetByIdCatalogItemResponse</code>, and <code>ListPagedCatalogItemResponse</code>. These are mutable C# classes rather than immutable records. Catalog domain entities are mapped to API DTOs; there is no gateway-level response aggregation. API documentation is generated through Swashbuckle. No protobuf or GraphQL schemas were found. JSON uses .NET <code>System.Text.Json</code> defaults and property annotations where specified.</p>
+<h2 id="communication-patterns">Communication Patterns</h2>
+<ul>
+<li><strong>Synchronous communication:</strong> Blazor Admin uses <code>HttpClient</code> to call the Public API. Web MVC and Razor flows call ApplicationCore services directly in-process. Services access persistence through repository interfaces.</li>
+<li><strong>Asynchronous communication:</strong> No message broker, event bus, or asynchronous service-to-service messaging was identified.</li>
+<li><strong>Resilience:</strong> Web's production SQL Server setup enables EF Core retry-on-failure. No API-client retry, circuit breaker, or bulkhead configuration was identified.</li>
+<li><strong>Service discovery / gateway:</strong> No service registry or API gateway is configured. Docker service names and configured base URLs identify the API and SQL Server.</li>
+<li><strong>Authentication and transport:</strong> Web uses ASP.NET Core Identity cookie authentication and configures cookies as HttpOnly, Secure, and SameSite=Lax. PublicApi uses its configured JWT authentication scheme; catalog writes require administrator authorization. HTTPS redirection is configured by the hosts, while Docker base URLs use HTTP inside the Compose network.</li>
+<li><strong>Startup:</strong> Docker Compose starts the Web and PublicApi containers with SQL Server dependencies. The Compose dependency declaration provides startup ordering but no readiness wait was identified.</li>
+</ul>
+<h2 id="service-technology-matrix">Service Technology Matrix</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Web</th><th>Data Access</th><th>Discovery</th><th>Gateway</th><th>Health</th><th>Cache</th><th>Metrics</th>
+</tr></thead><tbody>
+<tr><td>Web</td><td>MVC, Razor, hosted Blazor</td><td>EF Core repositories</td><td>None</td><td>No</td><td>ASP.NET health checks</td><td>IMemoryCache; Blazor local storage</td><td>None identified</td></tr>
+<tr><td>PublicApi</td><td>Minimal API and endpoint handlers</td><td>EF Core repositories</td><td>None</td><td>No</td><td>Swagger/OpenAPI</td><td>Framework memory cache</td><td>None identified</td></tr>
+<tr><td>Blazor Admin</td><td>Blazor WebAssembly</td><td>Via PublicApi</td><td>None</td><td>No</td><td>None</td><td>Browser local storage</td><td>None identified</td></tr>
+<tr><td>SQL Server</td><td>Database engine</td><td>SQL Server</td><td>None</td><td>No</td><td>Container dependency only</td><td>N/A</td><td>None identified</td></tr>
+</tbody></table></div>
+<h2 id="service-communication-sequence">Service Communication Sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant Admin as "Admin Browser"
+    participant Web as "Web Host"
+    participant Api as "PublicApi"
+    participant Core as "Application Services"
+    participant Repo as "EF Repository"
+    participant Db as "Catalog Database"
+
+    Admin->>Web: Load hosted Blazor Admin
+    Admin->>Api: GET /api/catalog-items
+    Api->>Core: Apply catalog request and specification
+    Core->>Repo: Query catalog items
+    Repo->>Db: EF Core query
+    Db-->>Repo: Catalog entities
+    Repo-->>Core: Catalog entity list
+    Core-->>Api: Map results to response DTO
+    Api-->>Admin: 200 ListPagedCatalogItemResponse
+    Admin->>Api: POST or PUT catalog item (authorized)
+    Api->>Core: Validate and persist catalog change
+    Core->>Repo: Add or update entity
+    Repo->>Db: EF Core save
+    Db-->>Repo: Save result
+    Repo-->>Api: Operation completed
+    Api-->>Admin: Typed response
+</div></div>
+</div>
+<div id="tab-config" class="tab-panel">
+  <div class="fact-content"><h1 id="configuration-externalized-settings-inventory">Configuration & Externalized Settings Inventory</h1>
+<p>Configuration is split across Web, PublicApi, and Blazor Admin settings, launch profiles, Docker Compose, and central build metadata. Development and Docker profiles provide local endpoints; the Web production path loads SQL connection settings through Azure Key Vault.</p>
+<h2 id="configuration-sources">Configuration Sources</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Source</th><th>Type</th><th>Path / Location</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>Web app settings</td><td>JSON</td><td><code>src/Web/appsettings*.json</code></td><td>Default, Development, and Docker configurations</td></tr>
+<tr><td>PublicApi app settings</td><td>JSON</td><td><code>src/PublicApi/appsettings*.json</code></td><td>Default, Development, and Docker configurations</td></tr>
+<tr><td>Blazor Admin settings</td><td>JSON</td><td><code>src/BlazorAdmin/wwwroot/appsettings*.json</code></td><td>Default, Development, and Docker API/Web base URLs</td></tr>
+<tr><td>Launch profiles</td><td>JSON</td><td><code>src/{Web,PublicApi,BlazorAdmin}/Properties/launchSettings.json</code></td><td>Local Development and Web Production profiles</td></tr>
+<tr><td>Compose configuration</td><td>YAML</td><td><code>docker-compose.yml</code>, <code>docker-compose.override.yml</code></td><td>Web, API, and SQL container services, ports, and environment</td></tr>
+<tr><td>Build version management</td><td>MSBuild</td><td><code>Directory.Packages.props</code></td><td>Central NuGet package versions and target framework</td></tr>
+<tr><td>SDK selection</td><td>JSON</td><td><code>global.json</code></td><td>.NET SDK 8.0 feature band</td></tr>
+<tr><td>Container build files</td><td>Dockerfile</td><td><code>src/Web/Dockerfile</code>, <code>src/PublicApi/Dockerfile</code></td><td>.NET 8 SDK build and ASP.NET runtime images</td></tr>
+<tr><td>Integration test settings</td><td>JSON</td><td><code>tests/PublicApiIntegrationTests/appsettings.test.json</code></td><td>Selects in-memory database mode</td></tr>
+<tr><td>Production secret provider</td><td>Azure Key Vault</td><td>Configured by Web application environment</td><td>Web production loads vault endpoint and connection-setting names from configuration</td></tr>
+<tr><td>Data Protection key material</td><td>XML</td><td><code>src/Web/key-768c1632-cf7b-41a9-bb7a-bff228ae8fba.xml</code></td><td>A persisted key file is present in the source tree; it contains sensitive key material and is not reproduced here</td></tr>
+</tbody></table></div>
+<h2 id="build-profiles">Build Profiles</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation</th><th>Purpose</th><th>Key Dependencies / Plugins</th>
+</tr></thead><tbody>
+<tr><td>Debug</td><td><code>dotnet build</code> default or <code>-c Debug</code></td><td>Development builds</td><td>Standard .NET SDK build</td></tr>
+<tr><td>Release</td><td><code>-c Release</code></td><td>Optimized/publish builds</td><td>Standard .NET SDK build and publish</td></tr>
+<tr><td>net8.0 target</td><td>Project target framework</td><td>Compiles all application/test projects for .NET 8</td><td>ASP.NET Core and EF Core centrally versioned</td></tr>
+</tbody></table></div>
+<p>No solution-specific conditional package profile or custom build configuration beyond standard Debug/Release was identified.</p>
+<h2 id="runtime-profiles">Runtime Profiles</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation Method</th><th>Config Files</th><th>Key Overrides</th>
+</tr></thead><tbody>
+<tr><td>Development</td><td><code>ASPNETCORE_ENVIRONMENT=Development</code> in launch profiles</td><td><code>appsettings.Development.json</code> for each host</td><td>HTTPS localhost endpoints, development logging</td></tr>
+<tr><td>Docker</td><td>Compose environment sets <code>ASPNETCORE_ENVIRONMENT=Docker</code></td><td><code>appsettings.Docker.json</code></td><td>Container service endpoints, HTTP listener on container port 8080</td></tr>
+<tr><td>Production</td><td>Web launch profile / host environment</td><td>Base appsettings plus environment variables</td><td>Web SQL settings read from Azure Key Vault; HTTPS redirection and HSTS</td></tr>
+<tr><td>Tests</td><td>Test host and <code>appsettings.test.json</code></td><td><code>tests/PublicApiIntegrationTests/appsettings.test.json</code></td><td>In-memory catalog and identity databases</td></tr>
+</tbody></table></div>
+<p>There are no explicit <code>appsettings.Production.json</code> files in the application projects.</p>
+<h2 id="properties-inventory">Properties Inventory</h2>
+<h3 id="web">Web</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Property Key</th><th>Default / Value</th><th>Profiles</th><th>Source</th>
+</tr></thead><tbody>
+<tr><td><code>ConnectionStrings:CatalogConnection</code></td><td>LocalDB; Docker credential masked</td><td>Default, Docker</td><td><code>src/Web/appsettings*.json</code></td></tr>
+<tr><td><code>ConnectionStrings:IdentityConnection</code></td><td>LocalDB; Docker credential masked</td><td>Default, Docker</td><td><code>src/Web/appsettings*.json</code></td></tr>
+<tr><td><code>baseUrls:apiBase</code></td><td>HTTPS local API; Docker API host</td><td>Default, Development, Docker</td><td><code>src/Web/appsettings*.json</code></td></tr>
+<tr><td><code>baseUrls:webBase</code></td><td>HTTPS local Web; Docker host URL</td><td>Default, Development, Docker</td><td><code>src/Web/appsettings*.json</code></td></tr>
+<tr><td><code>CatalogBaseUrl</code></td><td>Empty</td><td>Default</td><td><code>src/Web/appsettings.json</code></td></tr>
+<tr><td><code>AZURE_KEY_VAULT_ENDPOINT</code></td><td>Environment/host supplied</td><td>Production</td><td>Read by <code>src/Web/Program.cs</code></td></tr>
+<tr><td><code>AZURE_SQL_CATALOG_CONNECTION_STRING_KEY</code></td><td>Environment/host supplied setting name</td><td>Production</td><td>Read by <code>src/Web/Program.cs</code>; secret value from Key Vault</td></tr>
+<tr><td><code>AZURE_SQL_IDENTITY_CONNECTION_STRING_KEY</code></td><td>Environment/host supplied setting name</td><td>Production</td><td>Read by <code>src/Web/Program.cs</code>; secret value from Key Vault</td></tr>
+<tr><td><code>Logging:LogLevel:*</code></td><td>Warning by default; Debug/Information in Development/Docker</td><td>All</td><td>Web appsettings</td></tr>
+<tr><td><code>Logging:AllowedHosts</code></td><td><code>*</code></td><td>Default</td><td><code>src/Web/appsettings.json</code></td></tr>
+<tr><td><code>UseOnlyInMemoryDatabase</code></td><td>Not enabled by default</td><td>Test/optional local configuration</td><td>Read by <code>Infrastructure.Dependencies</code></td></tr>
+</tbody></table></div>
+<h3 id="publicapi-and-blazor-admin">PublicApi and Blazor Admin</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Property Key</th><th>Default / Value</th><th>Profiles</th><th>Source</th>
+</tr></thead><tbody>
+<tr><td><code>ConnectionStrings:CatalogConnection</code></td><td>LocalDB; Docker credential masked</td><td>Default, Docker</td><td><code>src/PublicApi/appsettings*.json</code></td></tr>
+<tr><td><code>ConnectionStrings:IdentityConnection</code></td><td>LocalDB; Docker credential masked</td><td>Default, Docker</td><td><code>src/PublicApi/appsettings*.json</code></td></tr>
+<tr><td><code>baseUrls:apiBase</code></td><td>HTTPS localhost; Docker localhost API</td><td>Default, Development, Docker</td><td>PublicApi and Blazor Admin settings</td></tr>
+<tr><td><code>baseUrls:webBase</code></td><td>HTTPS localhost; Docker host URL</td><td>Default, Development, Docker</td><td>PublicApi and Blazor Admin settings</td></tr>
+<tr><td><code>CatalogBaseUrl</code></td><td>Empty</td><td>Default</td><td><code>src/PublicApi/appsettings.json</code></td></tr>
+<tr><td><code>Logging:IncludeScopes</code>, <code>Logging:LogLevel:*</code></td><td>Host-specific Information/Warning/Debug</td><td>Default, Development, Docker</td><td>Appsettings</td></tr>
+<tr><td><code>UseOnlyInMemoryDatabase</code></td><td><code>true</code></td><td>Integration tests</td><td><code>tests/PublicApiIntegrationTests/appsettings.test.json</code></td></tr>
+</tbody></table></div>
+<p>All literal credentials and key values are masked. See the security assessment for the hard-coded credential findings.</p>
+<h2 id="startup-parameters-resource-requirements">Startup Parameters & Resource Requirements</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>JVM / Runtime Options</th><th>Memory</th><th>Instance Count</th>
+</tr></thead><tbody>
+<tr><td>Web</td><td>ASP.NET Core; Compose binds <code>http://+:8080</code></td><td>No explicit limit found</td><td>One Compose service</td></tr>
+<tr><td>PublicApi</td><td>ASP.NET Core; Compose binds <code>http://+:8080</code></td><td>No explicit limit found</td><td>One Compose service</td></tr>
+<tr><td>SQL Server</td><td>SQL Server/Azure SQL Edge container</td><td>No explicit limit found</td><td>One Compose service</td></tr>
+<tr><td>Blazor Admin</td><td>Runs in browser, hosted by Web</td><td>Browser-managed</td><td>No separate service</td></tr>
+</tbody></table></div>
+<p>No explicit CPU, memory, or replica limits were found in the inspected configuration.</p>
+<h2 id="startup-dependency-chain">Startup Dependency Chain</h2>
+<ol>
+<li>SQL Server container starts as the database dependency.</li>
+<li>Web and PublicApi containers declare Compose dependencies on SQL Server.</li>
+<li>Blazor Admin is served by Web and calls PublicApi using its configured base URL.</li>
+<li>The Web production branch loads Key Vault settings before configuring persistent database contexts.</li>
+</ol>
+<p>Compose <code>depends_on</code> is present, but no SQL readiness health-check/wait policy was identified. See <code>api-service-contracts.md</code> for health endpoints.</p>
+<h2 id="secrets-sensitive-configuration">Secrets & Sensitive Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Secret Reference</th><th>Type</th><th>Storage (masked)</th>
+</tr></thead><tbody>
+<tr><td><code>AuthorizationConstants.DEFAULT_PASSWORD</code></td><td>Seeded account password</td><td>Source constant <code>[MASKED]</code></td></tr>
+<tr><td><code>AuthorizationConstants.JWT_SECRET_KEY</code></td><td>JWT signing key</td><td>Source constant <code>[MASKED]</code></td></tr>
+<tr><td>Docker SQL connection strings</td><td>SQL Server login credential</td><td><code>src/Web/appsettings.Docker.json</code> and <code>src/PublicApi/appsettings.Docker.json</code>: <code>[MASKED]</code></td></tr>
+<tr><td>Web Data Protection XML key</td><td>Cryptographic key material</td><td><code>src/Web/key-768c1632-cf7b-41a9-bb7a-bff228ae8fba.xml</code>: <code>[MASKED]</code></td></tr>
+<tr><td>Production SQL connection strings</td><td>Database credentials</td><td>Azure Key Vault references; values not included</td></tr>
+</tbody></table></div>
+<h3 id="secrets-provisioning-workflow">Secrets Provisioning Workflow</h3>
+<p>The Web production host uses a chained Azure credential (Azure Developer CLI or default credential) to access the configured Key Vault. It retrieves catalog and identity connection-string values through configuration-selected setting names. Docker and seeded-account credentials are currently represented in source configuration/constants; no deployment-time secret injection or managed-identity role assignment was identified in repository configuration.</p>
+<h2 id="feature-flags">Feature Flags</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Flag Name</th><th>Default</th><th>Controlled By</th>
+</tr></thead><tbody>
+<tr><td><code>UseOnlyInMemoryDatabase</code></td><td><code>false</code> unless set</td><td>Application configuration; enabled in Public API integration test settings</td></tr>
+<tr><td>ASP.NET Core environment branch</td><td>Development/Docker vs Production</td><td><code>ASPNETCORE_ENVIRONMENT</code></td></tr>
+</tbody></table></div>
+<p>No dedicated feature-flag framework or remote rollout system was identified.</p>
+<h2 id="framework-runtime-versions">Framework & Runtime Versions</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Version</th><th>Source</th>
+</tr></thead><tbody>
+<tr><td>.NET target framework</td><td><code>net8.0</code></td><td><code>Directory.Packages.props</code> and project files</td></tr>
+<tr><td>.NET SDK</td><td><code>8.0.x</code></td><td><code>global.json</code></td></tr>
+<tr><td>ASP.NET Core / EF Core</td><td>8.0.2</td><td><code>Directory.Packages.props</code></td></tr>
+<tr><td>System.Text.Json / extensions</td><td>8.0.3 / 8.0.0</td><td><code>Directory.Packages.props</code></td></tr>
+<tr><td>Azure.Identity</td><td>1.10.4</td><td><code>Directory.Packages.props</code></td></tr>
+<tr><td>Entity Framework Core SQL Server</td><td>8.0.2</td><td><code>Directory.Packages.props</code></td></tr>
+<tr><td>Docker build/runtime images</td><td>.NET SDK 8.0 / ASP.NET 8.0</td><td><code>src/Web/Dockerfile</code>, <code>src/PublicApi/Dockerfile</code></td></tr>
+<tr><td>Docker SQL image</td><td>Azure SQL Edge</td><td><code>docker-compose.yml</code></td></tr>
+</tbody></table></div></div>
+</div>
+<div id="tab-workflows" class="tab-panel">
+  <div class="fact-content"><h1 id="core-business-workflows">Core Business Workflows</h1>
+<p>eShopOnWeb supports browsing a product catalog, managing a shopping basket, and checking out into a customer order. Administrators maintain catalog entries through the hosted Blazor UI and Public API.</p>
+<h2 id="domain-entities">Domain Entities</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Service / Bounded Context</th><th>Description</th><th>Key Relationships</th>
+</tr></thead><tbody>
+<tr><td>CatalogItem</td><td>Catalog</td><td>A product offered for sale</td><td>Classified by CatalogType and CatalogBrand</td></tr>
+<tr><td>CatalogBrand</td><td>Catalog</td><td>Product brand grouping</td><td>Has many catalog items</td></tr>
+<tr><td>CatalogType</td><td>Catalog</td><td>Product category/type</td><td>Has many catalog items</td></tr>
+<tr><td>Basket</td><td>Shopping</td><td>A buyer's current, changeable selection</td><td>Contains BasketItems; identified by buyer ID</td></tr>
+<tr><td>BasketItem</td><td>Shopping</td><td>Quantity and price for one basket line</td><td>Belongs to a Basket</td></tr>
+<tr><td>Order</td><td>Order Management</td><td>A submitted purchase with shipping details</td><td>Contains OrderItems; associated with a buyer ID</td></tr>
+<tr><td>OrderItem</td><td>Order Management</td><td>A purchased line retaining a snapshot of catalog details</td><td>Belongs to an Order</td></tr>
+<tr><td>ApplicationUser</td><td>Identity</td><td>A registered shopper or administrator</td><td>Buyer ID is stored by baskets and orders</td></tr>
+</tbody></table></div>
+<h2 id="service-to-domain-mapping">Service-to-Domain Mapping</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Domain Context</th><th>Owned Entities</th><th>External Dependencies</th>
+</tr></thead><tbody>
+<tr><td>Web</td><td>Storefront and checkout</td><td>No separate entities; orchestrates application services</td><td>ApplicationCore, Infrastructure, Identity</td></tr>
+<tr><td>PublicApi</td><td>Catalog and authentication</td><td>No separate entities; API contracts map shared domain entities</td><td>ApplicationCore, Infrastructure, Identity</td></tr>
+<tr><td>ApplicationCore</td><td>Catalog, Shopping, Order Management</td><td>Domain entities and aggregates</td><td>Repository abstractions</td></tr>
+<tr><td>Infrastructure</td><td>Persistence and Identity</td><td>EF Core contexts and data mapping</td><td>SQL Server / EF Core</td></tr>
+<tr><td>Blazor Admin</td><td>Catalog administration</td><td>API DTOs/client state</td><td>PublicApi over HTTP</td></tr>
+</tbody></table></div>
+<p>The Web and PublicApi share a single catalog repository/data boundary. Blazor Admin uses PublicApi for catalog operations; no distributed event or cross-service database flow was identified.</p>
+<h2 id="primary-workflows">Primary Workflows</h2>
+<h3 id="workflow-1-browse-and-filter-the-catalog">Workflow 1: Browse and filter the catalog</h3>
+<ol>
+<li>A visitor opens the storefront catalog.</li>
+<li>The Web presentation service requests catalog items using the selected page and filters.</li>
+<li>ApplicationCore specifications filter by brand/type and page the result.</li>
+<li>Infrastructure reads catalog items and related brand/type data from the catalog database.</li>
+<li>The Web layer maps the results for display; catalog view results may be served from a short-lived cache.</li>
+</ol>
+<h3 id="workflow-2-maintain-catalog-items">Workflow 2: Maintain catalog items</h3>
+<ol>
+<li>An administrator uses the hosted Blazor Admin UI.</li>
+<li>The client calls PublicApi endpoints to list, create, update, or delete catalog items.</li>
+<li>The API requires administrator authorization for mutations and uses the shared repository to persist changes.</li>
+<li>The client refreshes its local catalog cache after a successful mutation.</li>
+</ol>
+<h3 id="workflow-3-submit-a-checkout">Workflow 3: Submit a checkout</h3>
+<ol>
+<li>The customer must be authenticated to access checkout.</li>
+<li>Checkout applies submitted basket quantities and asks OrderService to create an order.</li>
+<li>OrderService loads the basket and rejects a missing or empty basket.</li>
+<li>It loads current catalog items for the basket lines, creates order-line snapshots, and persists the order with shipping details.</li>
+<li>After successful order creation, CheckoutModel deletes the basket and redirects to the success page.</li>
+</ol>
+<p>The checkout handler currently constructs a fixed sample shipping address. No payment authorization or payment processor call was identified.</p>
+<h3 id="workflow-4-transfer-an-anonymous-basket">Workflow 4: Transfer an anonymous basket</h3>
+<p>When an anonymous visitor signs in, the basket service locates the anonymous basket, creates or loads the user basket, copies the lines, persists the user basket, and deletes the anonymous basket.</p>
+<h2 id="cross-service-data-flows">Cross-Service Data Flows</h2>
+<p>Blazor Admin requests catalog data from PublicApi and renders the returned DTOs; catalog mutations also go through the API. Web storefront and checkout flows call ApplicationCore in-process. There is no multi-service aggregation, asynchronous messaging, or downstream service fallback. All core catalog, basket, and order persistence is through the shared Infrastructure repository layer.</p>
+<h2 id="business-workflow-sequence">Business Workflow Sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant Customer
+    participant Web as "Web Checkout"
+    participant BasketSvc as "BasketService"
+    participant OrderSvc as "OrderService"
+    participant Repo as "EF Repository"
+    participant Db as "Catalog Database"
+
+    Customer->>Web: Open authenticated checkout
+    Web->>BasketSvc: Load current basket
+    BasketSvc->>Repo: Read basket and basket items
+    Repo->>Db: Query basket
+    Db-->>Repo: Basket contents
+    Repo-->>BasketSvc: Current basket
+    BasketSvc-->>Web: Basket view model
+    Customer->>Web: Submit checkout quantities
+    Web->>BasketSvc: Set basket quantities
+    BasketSvc->>Repo: Update basket
+    Repo->>Db: Save quantity updates
+    Web->>OrderSvc: Create order for basket
+    OrderSvc->>Repo: Load basket and catalog items
+    Repo->>Db: Query basket and products
+    Db-->>Repo: Basket and catalog data
+    Repo-->>OrderSvc: Current data
+    alt Basket has items
+        OrderSvc->>OrderSvc: Create order and item snapshots
+        OrderSvc->>Repo: Persist order
+        Repo->>Db: Insert order and order lines
+        Db-->>Repo: Order saved
+        Web->>BasketSvc: Delete submitted basket
+        BasketSvc->>Repo: Remove basket
+        Repo->>Db: Delete basket
+        Web-->>Customer: Redirect to order success
+    else Basket is empty
+        OrderSvc-->>Web: EmptyBasketOnCheckoutException
+        Web-->>Customer: Return to basket
+    end
+</div>
+<h2 id="business-rules-decision-logic">Business Rules & Decision Logic</h2>
+<ul>
+<li>Checkout is authorized and rejects an empty basket before order creation.</li>
+<li>Basket quantity updates and anonymous-to-user transfer are handled by BasketService.</li>
+<li>Orders copy product identity/name/image data into order-line snapshots so the order retains the purchase-time presentation data.</li>
+<li>Catalog filtering and paging use specifications; product brand/type relationships are maintained by EF Core mappings.</li>
+<li>Identity roles distinguish administrators for catalog mutations; account and two-factor operations are handled by ASP.NET Core Identity.</li>
+<li>Order creation is persisted before the submitted basket is deleted. No payment state machine, distributed transaction, or compensating event flow was found.</li>
+</ul></div>
+</div>
+<div id="tab-deps" class="tab-panel">
+  <div class="fact-content"><h1 id="dependency-map">Dependency Map</h1>
+<p>eShopOnWeb declares 39 unique production packages across its application projects and 11 unique test packages. Central package management is enabled in <code>Directory.Packages.props</code>; 77 package references are declared across the projects.</p>
+<h2 id="dependencies">Dependencies</h2>
+<div class="mermaid">
+flowchart LR
+    App["eShopOnWeb"]
+    subgraph Web["Web Frameworks"]
+        ApiEndpoints["Ardalis.ApiEndpoints 4.1.0"]
+        MinimalEndpoint["MinimalApi.Endpoint 1.3.0"]
+        BlazorWasm["ASP.NET Core Blazor WebAssembly 8.0.2"]
+        BlazorServer["ASP.NET Core WebAssembly Server 8.0.2"]
+        MvcLegacy["Microsoft.AspNetCore.Mvc 2.2.0"]
+        WebHelpers["ASP.NET Core Identity UI and diagnostics 8.0.2"]
+    end
+    subgraph Data["Database and ORM"]
+        EfSql["EF Core SQL Server 8.0.2"]
+        EfMemory["EF Core InMemory 8.0.2"]
+        EfTools["EF Core Tools 8.0.2"]
+        IdentityEf["Identity EF Core 8.0.2"]
+        SpecEf["Ardalis.Specification EF Core 7.0.0"]
+    end
+    subgraph Security["Security and Cloud"]
+        JwtBearer["ASP.NET Core JWT bearer"]
+        JwtTokens["System.IdentityModel.Tokens.Jwt 7.3.1"]
+        AzureIdentity["Azure.Identity 1.10.4"]
+        AzureSecrets["Azure configuration secrets 1.3.1"]
+    end
+    subgraph Utilities["Business and Mapping"]
+        Spec["Ardalis.Specification 7.0.0"]
+        Guard["Ardalis.GuardClauses 4.0.1"]
+        Result["Ardalis.Result 7.0.0"]
+        Mapper["AutoMapper DI 12.0.1"]
+        MediatR["MediatR 12.0.1"]
+        Validation["FluentValidation 11.9.0"]
+        Json["System.Text.Json 8.0.3"]
+    end
+    subgraph Tooling["Build and Supporting Libraries"]
+        Swagger["Swashbuckle.AspNetCore 6.5.0"]
+        LocalStorage["Blazored.LocalStorage 4.5.0"]
+        Misc["Additional 15 production packages; versions centrally managed"]
+    end
+    App -->|"web and API"| Web
+    App -->|"persistence"| Data
+    App -->|"authentication and secrets"| Security
+    App -->|"application behavior"| Utilities
+    App -->|"documentation and client support"| Tooling
+</div>
+<h3 id="dependency-summary">Dependency Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Category</th><th>Count</th><th>Key Libraries</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>Web Frameworks</td><td>12</td><td>ASP.NET Core 8.0.2, Blazor WebAssembly 8.0.2, Ardalis.ApiEndpoints 4.1.0, MinimalApi.Endpoint 1.3.0</td><td>MVC/Razor and hosted Blazor are used alongside a separate API host.</td></tr>
+<tr><td>Database / ORM</td><td>5</td><td>EF Core SQL Server and InMemory 8.0.2, Identity EF Core 8.0.2, Ardalis.Specification EF Core 7.0.0</td><td>EF Core migrations and SQL Server providers are present.</td></tr>
+<tr><td>Security / Cloud</td><td>4</td><td>ASP.NET Core JWT bearer, System.IdentityModel.Tokens.Jwt 7.3.1, Azure.Identity 1.10.4, Azure configuration secrets 1.3.1</td><td>Identity, token validation, and Key Vault configuration.</td></tr>
+<tr><td>Utilities</td><td>12</td><td>Ardalis.Specification 7.0.0, AutoMapper 12.0.1, MediatR 12.0.1, FluentValidation 11.9.0</td><td>Includes guards, result types, serialization, and shared application helpers.</td></tr>
+<tr><td>Logging / Build / API documentation</td><td>6</td><td>Swashbuckle 6.5.0, Ardalis.ListStartupServices 1.1.4, .NET code-generation/build tooling</td><td>Mostly development, API documentation, or build-time packages.</td></tr>
+</tbody></table></div>
+<h3 id="version-compatibility-risks">Version & Compatibility Risks</h3>
+<p>The solution targets <code>net8.0</code> and central package versions align most ASP.NET Core and EF Core packages at 8.0.2. <code>Microsoft.AspNetCore.Mvc</code> is separately declared at 2.2.0, significantly older than the target runtime, and should be checked for compatibility and whether it is still required. Several packages are development/build tooling and should be considered separately from runtime dependencies.</p>
+<h3 id="notable-observations">Notable Observations</h3>
+<ul>
+<li>Central package management is enabled; versions are maintained in <code>Directory.Packages.props</code>.</li>
+<li>The solution combines xUnit and MSTest across different test projects.</li>
+<li><code>Microsoft.EntityFrameworkCore.InMemory</code> is used in production project references as well as tests for local/test configuration.</li>
+<li>No standalone distributed cache or message-broker client package was identified; caching uses framework/browser facilities.</li>
+</ul>
+<h2 id="test-dependencies">Test Dependencies</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Framework / Package</th><th>Version</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>xUnit and Visual Studio runner</td><td>2.7.0 / 2.5.6</td><td>Unit, integration, and functional test projects</td></tr>
+<tr><td>MSTest adapter and framework</td><td>3.2.2</td><td>Public API integration tests</td></tr>
+<tr><td>Microsoft.NET.Test.Sdk</td><td>17.9.0</td><td>Test execution infrastructure</td></tr>
+<tr><td>NSubstitute and analyzer</td><td>5.1.0 / 1.0.17</td><td>Test doubles</td></tr>
+<tr><td>Microsoft.AspNetCore.Mvc.Testing</td><td>centrally managed at 8.0.2</td><td>In-process web/API integration tests</td></tr>
+<tr><td>EF Core InMemory</td><td>centrally managed at 8.0.2</td><td>Isolated test data stores</td></tr>
+<tr><td>coverlet.collector</td><td>6.0.2</td><td>Coverage collection</td></tr>
+<tr><td>xunit.runner.console</td><td>2.7.0</td><td>Console test runner</td></tr>
+</tbody></table></div>
+<p>Total test-scope package references: 22 (11 unique packages). Test infrastructure includes both xUnit and MSTest; no contract-testing framework was identified.</p></div>
+</div>
+<div id="tab-data" class="tab-panel">
+  <div class="fact-content"><h1 id="data-architecture-persistence-layer">Data Architecture & Persistence Layer</h1>
+<p>The data layer uses EF Core with separate catalog and ASP.NET Core Identity contexts. The core model covers catalog items, baskets, and orders, with SQL Server used for persistent profiles and in-memory providers available for tests and local setup.</p>
+<h2 id="database-configuration">Database Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service / Module</th><th>DB Type</th><th>Profile</th><th>Driver</th><th>Connection</th><th>Migration Tool</th>
+</tr></thead><tbody>
+<tr><td>Web / Infrastructure</td><td>SQL Server</td><td>Development/default</td><td>EF Core SQL Server 8.0.2</td><td>LocalDB connection settings</td><td>EF Core migrations</td></tr>
+<tr><td>PublicApi / Infrastructure</td><td>SQL Server</td><td>Development/default</td><td>EF Core SQL Server 8.0.2</td><td>LocalDB connection settings</td><td>EF Core migrations</td></tr>
+<tr><td>Web and PublicApi</td><td>Azure SQL / SQL Server</td><td>Docker</td><td>EF Core SQL Server 8.0.2</td><td>Compose SQL Server service; credentials masked</td><td>EF Core migrations</td></tr>
+<tr><td>Web</td><td>Azure SQL / SQL Server</td><td>Production</td><td>EF Core SQL Server 8.0.2</td><td>Connection settings resolved through Azure Key Vault</td><td>EF Core migrations</td></tr>
+<tr><td>Web / PublicApi</td><td>EF Core InMemory</td><td>Tests and optional local mode</td><td>EF Core InMemory 8.0.2</td><td>Named in-memory stores</td><td>Not applicable</td></tr>
+</tbody></table></div>
+<p>Catalog and identity schemas have EF Core migrations. Application startup seeds catalog and identity data. Connection-property names and environment overrides are listed in <code>configuration-inventory.md</code>.</p>
+<h2 id="data-ownership-per-service">Data Ownership per Service</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Tables / Entities Owned</th><th>ORM Framework</th><th>Caching</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>Infrastructure / CatalogContext</td><td>CatalogItem, CatalogBrand, CatalogType, Basket, BasketItem, Order, OrderItem</td><td>EF Core</td><td>None in persistence layer</td><td>Shared by Web and PublicApi through repository interfaces</td></tr>
+<tr><td>Infrastructure / AppIdentityDbContext</td><td>ASP.NET Core Identity users, roles, claims, logins, and tokens</td><td>EF Core Identity</td><td>Identity framework/cache services</td><td>Separate context and migration history</td></tr>
+<tr><td>ApplicationCore</td><td>Domain aggregates and repository abstractions</td><td>No direct ORM</td><td>None</td><td>Business rules and specifications; persisted by Infrastructure</td></tr>
+<tr><td>Web / Blazor Admin</td><td>No independently owned database tables</td><td>EF Core via shared services / HTTP</td><td>IMemoryCache and browser local storage</td><td>Catalog view caching only</td></tr>
+</tbody></table></div>
+<h2 id="entity-model">Entity Model</h2>
+<div class="mermaid">
+erDiagram
+    CatalogBrand ||--o{ CatalogItem : "brands"
+    CatalogType ||--o{ CatalogItem : "classifies"
+    Basket ||--o{ BasketItem : "contains"
+    Order ||--o{ OrderItem : "contains"
+
+    CatalogBrand {
+        int Id PK
+        string Brand
+    }
+    CatalogType {
+        int Id PK
+        string Type
+    }
+    CatalogItem {
+        int Id PK
+        string Name
+        decimal Price
+        int CatalogBrandId FK
+        int CatalogTypeId FK
+    }
+    Basket {
+        int Id PK
+        string BuyerId
+    }
+    BasketItem {
+        int Id PK
+        int BasketId FK
+        int CatalogItemId
+        int Quantity
+    }
+    Order {
+        int Id PK
+        string BuyerId
+        datetime OrderDate
+        string ShipToAddress
+    }
+    OrderItem {
+        int Id PK
+        int OrderId FK
+        int CatalogItemId
+        int Units
+    }
+</div>
+<p><code>OrderItem</code> stores a snapshot of ordered catalog data through an owned value object, and <code>Order</code> owns its shipping address. <code>BuyerId</code> values associate baskets and orders with identity users logically; no explicit EF foreign-key relationship to the Identity context was identified. <code>BasketItem.CatalogItemId</code> and the order's item snapshot are not modeled as catalog foreign keys.</p>
+<h2 id="key-repository-methods">Key Repository Methods</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Repository / Query</th><th>Notable Methods</th><th>Purpose</th>
+</tr></thead><tbody>
+<tr><td>Infrastructure</td><td><code>EfRepository<T></code> implementing <code>IRepository<T></code></td><td>Inherited <code>GetByIdAsync</code>, <code>ListAsync</code>, <code>FirstOrDefaultAsync</code>, <code>AddAsync</code>, <code>UpdateAsync</code>, <code>DeleteAsync</code></td><td>Generic EF Core repository operations over <code>CatalogContext</code></td></tr>
+<tr><td>ApplicationCore</td><td><code>BasketWithItemsSpecification</code></td><td>Query by basket ID or buyer ID, including basket items</td><td>Basket load/update and checkout</td></tr>
+<tr><td>ApplicationCore</td><td><code>CatalogItemsSpecification</code></td><td>List by a set of catalog item IDs</td><td>Resolves catalog snapshots for an order</td></tr>
+<tr><td>ApplicationCore</td><td>Catalog filter/pagination specifications</td><td>Brand/type filtering and paging</td><td>Catalog browsing</td></tr>
+<tr><td>Infrastructure</td><td><code>BasketQueryService</code></td><td><code>CountTotalBasketItems(username)</code></td><td>Basket count for presentation</td></tr>
+</tbody></table></div>
+<p>The generic repository inherits standard operations; custom query shapes are primarily represented by specification classes.</p>
+<h2 id="caching-strategy">Caching Strategy</h2>
+<p>The Web application uses <code>IMemoryCache</code> for catalog view data with a 30-second sliding expiration. Blazor Admin stores catalog lists in browser local storage and refreshes entries after one minute or following a catalog change. A separate in-memory cache is used for authentication revocation markers. No distributed cache, database query cache, or second-level EF cache was identified.</p>
+<h2 id="data-ownership-boundaries">Data Ownership Boundaries</h2>
+<p>Catalog, basket, and order data share the catalog database, while identity data uses a separate database/context. Web and PublicApi share repository implementations and therefore access the same application data store; there is no database-per-microservice boundary or cross-service database API. The Blazor Admin composes catalog screens from PublicApi responses, but there is no multi-service data aggregation.</p>
+<h3 id="data-classification-sensitivity">Data Classification & Sensitivity</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Sensitive Fields</th><th>Classification</th><th>Controls in Place</th>
+</tr></thead><tbody>
+<tr><td>Identity user</td><td>User name and email address</td><td>PII</td><td>ASP.NET Core Identity password hashing; no field-level encryption or masking configured in application source</td></tr>
+<tr><td>Order</td><td>Buyer identifier and shipping address</td><td>PII</td><td>Authorization applies to order views; no explicit field-level encryption or masking configured</td></tr>
+<tr><td>Basket</td><td>Buyer identifier</td><td>PII-linked identifier</td><td>No explicit field-level encryption or masking configured</td></tr>
+<tr><td>Payment data</td><td>No payment-card entity or card fields detected</td><td>None / no PCI data found</td><td>No card-data handling detected</td></tr>
+<tr><td>Catalog entities</td><td>Product descriptions, names, prices, image URI</td><td>None identified</td><td>No sensitive data controls required by the discovered model</td></tr>
+</tbody></table></div></div>
+</div>
+<p class="footer">Your feedback is invaluable &mdash; <a href="https://aka.ms/ghcp-appmod/feedback">Share feedback</a></p>
+<script>
+function toggleRow(rowId, triggerRow) {
+  var detail = document.getElementById(rowId);
+  var btn = document.getElementById('btn-' + rowId);
+  if (!detail) return;
+  var visible = detail.style.display !== 'none';
+  detail.style.display = visible ? 'none' : 'table-row';
+  if (btn) btn.classList.toggle('open', !visible);
+}
+(function() {
+  var nav = document.querySelector('.tab-nav');
+  if (!nav) return;
+  nav.addEventListener('click', function(e) {
+    var btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    var targetId = btn.getAttribute('data-tab');
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    btn.classList.add('active');
+    var panel = document.getElementById(targetId);
+    if (panel) {
+      panel.classList.add('active');
+      if (window.__mermaidReady) { window.__renderMermaidIn(panel); }
+    }
+  });
+})();
+
+// ── Diagram lightbox ────────────────────────────────────────
+(function() {
+  var lightbox = document.getElementById('diagram-lightbox');
+  var inner = document.getElementById('diagram-lightbox-inner');
+  var closeBtn = document.getElementById('diagram-lightbox-close');
+  if (!lightbox || !inner || !closeBtn) return;
+
+  var scale = 1;
+  var translateX = 0;
+  var translateY = 0;
+  var isDragging = false;
+  var dragStartX = 0;
+  var dragStartY = 0;
+
+  function applyTransform() {
+    var svg = inner.querySelector('svg');
+    if (svg) {
+      svg.style.transform = 'translate(' + translateX + 'px, ' + translateY + 'px) scale(' + scale + ')';
+      svg.style.transformOrigin = 'center center';
+      svg.style.transition = 'none';
+    }
+  }
+
+  function resetTransform() {
+    scale = 1; translateX = 0; translateY = 0;
+    applyTransform();
+  }
+
+  function openLightbox(svgEl) {
+    inner.innerHTML = svgEl.outerHTML;
+    var injected = inner.querySelector('svg');
+    if (injected) {
+      injected.removeAttribute('width');
+      injected.removeAttribute('height');
+      injected.style.cursor = 'grab';
+    }
+    resetTransform();
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('open');
+    inner.innerHTML = '';
+    document.body.style.overflow = '';
+    resetTransform();
+  }
+
+  inner.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var delta = e.deltaY > 0 ? 0.9 : 1.1;
+    scale = Math.min(Math.max(scale * delta, 0.3), 8);
+    applyTransform();
+  }, { passive: false });
+
+  inner.addEventListener('mousedown', function(e) {
+    if (e.button !== 0) return;
+    isDragging = true;
+    dragStartX = e.clientX - translateX;
+    dragStartY = e.clientY - translateY;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grabbing'; }
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!isDragging) return;
+    translateX = e.clientX - dragStartX;
+    translateY = e.clientY - dragStartY;
+    applyTransform();
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (!isDragging) return;
+    isDragging = false;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grab'; }
+  });
+
+  inner.addEventListener('dblclick', function() { resetTransform(); });
+
+  document.addEventListener('click', function(e) {
+    var card = e.target.closest('.mermaid');
+    if (!card) return;
+    if (e.target.closest('.diagram-lightbox-close')) return;
+    var svg = card.querySelector('svg');
+    if (svg) { openLightbox(svg); }
+  });
+
+  closeBtn.addEventListener('click', closeLightbox);
+
+  lightbox.addEventListener('click', function(e) {
+    if (e.target === lightbox) { closeLightbox(); }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeLightbox(); }
+  });
+})();
+
+var _currentTarget = '';
+
+function toggleMultiSelect(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  document.querySelectorAll('.multi-select.open').forEach(function(ms) { if (ms.id !== id) ms.classList.remove('open'); });
+  el.classList.toggle('open');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.multi-select')) {
+    document.querySelectorAll('.multi-select.open').forEach(function(ms) { ms.classList.remove('open'); });
+  }
+});
+
+function getMultiSelectValues(msId) {
+  var el = document.getElementById(msId);
+  if (!el) return [];
+  var checked = el.querySelectorAll('input[type=checkbox]:checked');
+  var vals = [];
+  for (var i = 0; i < checked.length; i++) vals.push(checked[i].value);
+  return vals;
+}
+
+function onMultiSelectChange(msId, label) {
+  var el = document.getElementById(msId);
+  if (!el) return;
+  var vals = getMultiSelectValues(msId);
+  var total = el.querySelectorAll('input[type=checkbox]').length;
+  var btn = el.querySelector('.multi-select-btn');
+  if (btn) {
+    btn.textContent = vals.length > 0 && vals.length < total ? label + ' (' + vals.length + ')' : label;
+  }
+  applyFilters();
+}
+
+function applyFilters() {
+  var selectedDomains = getMultiSelectValues('domain-ms');
+  var selectedCrits = getMultiSelectValues('criticality-ms');
+
+  var sections = document.querySelectorAll('.issue-section');
+  for (var i = 0; i < sections.length; i++) {
+    var domain = sections[i].getAttribute('data-domain');
+    sections[i].style.display = (selectedDomains.length === 0 || selectedDomains.indexOf(domain) >= 0) ? '' : 'none';
+  }
+
+  var rows = document.querySelectorAll('.issue-row');
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var section = row.closest('.issue-section');
+    if (section && section.style.display === 'none') {
+      row.style.display = 'none';
+      var next = row.nextElementSibling;
+      if (next && next.classList.contains('detail-row')) next.style.display = 'none';
+      continue;
+    }
+
+    var show = true;
+    if (_currentTarget && row.hasAttribute('data-targets')) {
+      var targetsStr = row.getAttribute('data-targets');
+      if (targetsStr && targetsStr !== '{}') {
+        try {
+          var targets = JSON.parse(targetsStr);
+          if (Object.keys(targets).length > 0 && !targets[_currentTarget]) {
+            show = false;
+          }
+        } catch(e) {}
+      }
+    }
+
+    if (show && selectedCrits.length > 0) {
+      var crit = row.getAttribute('data-criticality');
+      if (selectedCrits.indexOf(crit) < 0) show = false;
+    }
+
+    row.style.display = show ? '' : 'none';
+    var nextRow = row.nextElementSibling;
+    if (nextRow && nextRow.classList.contains('detail-row')) {
+      if (!show) nextRow.style.display = 'none';
+    }
+  }
+}
+
+function clearAllFilters() {
+  document.querySelectorAll('.multi-select input[type=checkbox]').forEach(function(cb) { cb.checked = false; });
+  var domainBtn = document.querySelector('#domain-ms .multi-select-btn');
+  if (domainBtn) domainBtn.textContent = 'Domain';
+  var critBtn = document.querySelector('#criticality-ms .multi-select-btn');
+  if (critBtn) critBtn.textContent = 'Criticality';
+  applyFilters();
+}
+
+function onTargetChange(targetId) {
+  _currentTarget = targetId;
+  var rows = document.querySelectorAll('.issue-row[data-targets]');
+  var totalEffort = 0;
+  var domainCrits = {};
+
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var targets = JSON.parse(row.getAttribute('data-targets'));
+    var section = row.closest('.issue-section');
+    var domain = section ? section.getAttribute('data-domain') : '';
+
+    if (!targets || Object.keys(targets).length === 0) {
+      var sp = parseFloat(row.querySelector('.sp-cell').textContent) || 0;
+      totalEffort += sp;
+      if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+      var crit = row.getAttribute('data-criticality') || 'optional';
+      domainCrits[domain][crit] = (domainCrits[domain][crit] || 0) + 1;
+      continue;
+    }
+
+    var override = targets[targetId];
+    if (!override) {
+      continue;
+    }
+
+    var newSeverity = (override.severity || row.getAttribute('data-default-severity') || '').toLowerCase();
+    row.setAttribute('data-criticality', newSeverity);
+    var critCell = row.querySelector('.crit-cell');
+    if (critCell) {
+      var critText = newSeverity === 'mandatory' ? 'Mandatory' : newSeverity === 'potential' ? 'Potential' : 'Optional';
+      var cssClass = newSeverity === 'mandatory' ? 'crit-square-mandatory' : newSeverity === 'potential' ? 'crit-square-potential' : 'crit-square-optional';
+      critCell.innerHTML = '<span class="crit-label"><span class="crit-square ' + cssClass + '"></span>' + critText + '</span>';
+    }
+
+    var newEffort = override.effort !== undefined ? override.effort : parseFloat(row.getAttribute('data-default-effort')) || 0;
+    var spCell = row.querySelector('.sp-cell');
+    if (spCell) spCell.textContent = newEffort;
+    totalEffort += newEffort;
+
+    if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+    domainCrits[domain][newSeverity] = (domainCrits[domain][newSeverity] || 0) + 1;
+  }
+
+  var secSection = document.querySelector('.issue-section[data-domain="security"]');
+  if (secSection) {
+    var secRows = secSection.querySelectorAll('.issue-row');
+    for (var j = 0; j < secRows.length; j++) {
+      if (!secRows[j].hasAttribute('data-targets') || secRows[j].getAttribute('data-targets') === '') {
+        var sp = parseFloat(secRows[j].querySelector('.sp-cell').textContent) || 0;
+        totalEffort += sp;
+        if (!domainCrits['security']) domainCrits['security'] = {mandatory:0,potential:0,optional:0};
+        var sc = secRows[j].getAttribute('data-criticality') || 'optional';
+        domainCrits['security'][sc] = (domainCrits['security'][sc] || 0) + 1;
+      }
+    }
+  }
+
+  var label = totalEffort < 20 ? 'S' : totalEffort < 50 ? 'M' : totalEffort < 100 ? 'L' : 'XL';
+  var effortEl = document.getElementById('effort-display');
+  if (effortEl) effortEl.textContent = label + ' (total story points: ' + totalEffort + ')';
+
+  updateDonuts(domainCrits);
+  applyFilters();
+}
+
+function updateDonuts(domainCrits) {
+  var container = document.getElementById('donut-container');
+  if (!container) return;
+  container.innerHTML = '';
+  var domainNames = {'cloud-readiness':'Cloud Readiness','java-upgrade':'Java Upgrade','dotnet-upgrade':'DotNET Upgrade','security':'Security'};
+  var domainOrder = ['cloud-readiness','java-upgrade','dotnet-upgrade','security'];
+  for (var d = 0; d < domainOrder.length; d++) {
+    var key = domainOrder[d];
+    var c = domainCrits[key];
+    if (!c || (c.mandatory + c.potential + c.optional) === 0) continue;
+    var total = c.mandatory + c.potential + c.optional;
+    var div = document.createElement('div');
+    div.className = 'domain-summary-item';
+    div.innerHTML = buildDonutSvg(c.mandatory, c.potential, c.optional) +
+      '<h3>' + domainNames[key] + '</h3>' +
+      '<div class="count">' + total + ' issue' + (total !== 1 ? 's' : '') + '</div>';
+    container.appendChild(div);
+  }
+}
+
+function buildDonutSvg(m, p, o) {
+  var total = m + p + o;
+  if (total === 0) return '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;"><circle cx="50" cy="50" r="35" fill="none" stroke="#d0d7de" stroke-width="15" opacity="0.5"/></svg>';
+  var r = 35, circ = 2 * Math.PI * r, offset = 0;
+  var svg = '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">';
+  var segs = [{c:m,color:'var(--color-mandatory)'},{c:p,color:'var(--color-potential)'},{c:o,color:'var(--color-optional)'}];
+  for (var i = 0; i < segs.length; i++) {
+    if (segs[i].c === 0) continue;
+    var segLen = (segs[i].c / total) * circ;
+    var gap = total > segs[i].c ? 1.5 : 0;
+    var drawLen = Math.max(segLen - gap, 0.5);
+    svg += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + segs[i].color + '" stroke-width="15" stroke-dasharray="' + drawLen.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"/>';
+    offset += segLen;
+  }
+  svg += '</svg>';
+  return svg;
+}
+</script>
+<script>document.addEventListener('DOMContentLoaded', function() { onTargetChange('AppService.Windows'); });</script>
+</div></body></html>
