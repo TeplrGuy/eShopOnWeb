@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Modernization task plan for the proposed eShopOnWeb Azure cloud-readiness work.",
+  "tasks": [
+    {
+      "type": "upgrade",
+      "id": "001-upgrade-dotnet10",
+      "description": "Upgrade the .NET application, libraries, and tests from .NET 8 to .NET 10 after compatibility checks.",
+      "reason": "The solution currently targets .NET 8, which is out of support at the plan date; .NET 10 is the current LTS candidate.",
+      "requirements": "Before changing source or project files, complete a .NET compatibility review for every C# project in eShopOnWeb.sln. Record current and proposed TFMs, selected SDK, API and direct/transitive package compatibility, and evidence status. Verify .NET 10 SDK availability, OS and CPU architecture, workloads, and Azure App Service support. Keep the existing application boundaries, SQL data platform, API contracts, and externally visible behavior. The .NET 10 target is a candidate until these checks and owner review are complete. Build and run the relevant existing tests after the approved upgrade; report exact commands and test counts.",
+      "dependencies": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "transform",
+      "id": "002-transform-keyvault-managed-identity",
+      "description": "Address assessment findings for local configuration, connection strings, and hard-coded sensitive data by standardizing Azure secret access.",
+      "reason": "The cloud-readiness assessment flags these findings, while the repository already documents Key Vault usage and includes App Service and identity resources.",
+      "requirements": "Addresses assessment findings: Local application configuration detected; Connection string is detected; Hardcoded sensitive data detected. Use the existing Azure Key Vault and managed-identity direction for approved production secret values, with least-privilege access. Preserve application configuration contracts and non-secret settings; do not move the database, alter data, or log credentials. Confirm PublicApi hosting and the intended deployment scope before changing its runtime secret access. Validate behavior in a nonproduction environment without exposing secrets.",
+      "dependencies": [
+        "001-upgrade-dotnet10"
+      ],
+      "skills": [
+        {
+          "name": "migration-azure-keyvault-secret",
+          "location": "builtin"
+        },
+        {
+          "name": "migration-managed-identity",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "security",
+      "id": "003-security-nuget-advisory-audit",
+      "description": "Audit all applicable NuGet dependencies and remediate confirmed security vulnerabilities.",
+      "reason": "The assessment report lists CVE and credential-related candidates but warns its security findings may be inaccurate or incomplete; an independent package audit is required.",
+      "requirements": "Run an ecosystem-appropriate NuGet advisory audit over direct and transitive dependencies for all applicable projects, preserving package-to-advisory and severity evidence. Verify assessment candidates including CVE-2026-128082, CVE-2026-128081, CVE-2026-32933, CVE-2026-96230, CVE-2024-43485, and CVE-2024-30105 against actual package versions; do not assume the cloud-readiness report proves a vulnerability. Upgrade confirmed vulnerable dependencies to minimum patched versions, document breaking-change risk for any required major upgrade, and rerun the same audit. Do not suppress advisories. Any exception requires owner-approved rationale, scope, and review date. Verify the build and relevant tests after remediation.",
+      "dependencies": [
+        "002-transform-keyvault-managed-identity"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-cloud-2",
+    "projectName": "eShopOnWeb",
+    "language": "dotnet",
+    "createdAt": "2026-12-15T11:05:33Z",
+    "version": "1.0"
+  }
+}
