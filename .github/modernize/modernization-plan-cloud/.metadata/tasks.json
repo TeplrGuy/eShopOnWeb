@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Ordered modernization tasks for eShopOnWeb cloud readiness and .NET 10.",
+  "tasks": [
+    {
+      "type": "upgrade",
+      "id": "001-upgrade-dotnet-net10",
+      "description": "Upgrade all eShopOnWeb projects to the proposed .NET 10 LTS runtime.",
+      "reason": "The solution targets .NET 8, which is out of support as of this plan date.",
+      "requirements": "Assess and upgrade all six application/library projects and four test projects to net10.0 as an owner-approved candidate. Verify SDK, workload, OS/CPU, App Service, API, NuGet, Docker, and CI compatibility; update the global SDK selection and runtime/build references only after compatibility is established. Preserve externally visible behavior and record any blockers rather than assuming a project-file retarget is sufficient.",
+      "dependencies": [],
+      "skills": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "transform",
+      "id": "002-transform-product-images-to-blob",
+      "description": "Address Scale.0001, \"Static content detected\", by externalizing product images from the Web application package.",
+      "reason": "The cloud-readiness assessment flags static content in Web and BlazorAdmin.",
+      "requirements": "Move the product images referenced by the catalog to the approved Azure Blob Storage origin, preserving existing image URL behavior and avoiding application rebuilds for media updates. Validate whether a CDN is appropriate and available before including it. Do not provision resources under this task; keep local assets/configuration available for development and tests.",
+      "dependencies": [
+        "001-upgrade-dotnet-net10"
+      ],
+      "skills": [
+        {
+          "name": "migration-azure-storage-blob",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "transform",
+      "id": "003-transform-web-settings-to-app-configuration",
+      "description": "Address Configuration.0003, \"Local application configuration detected\", by centralizing non-secret production Web settings.",
+      "reason": "The assessment identifies local application configuration across the solution.",
+      "requirements": "Externalize only approved non-secret production settings for the existing Web App Service while preserving the existing IConfiguration/options shape. Retain local development and test settings. Keep browser-visible BlazorAdmin configuration public and free of credentials. Confirm the Azure App Configuration resource and access model before execution; do not provision resources.",
+      "dependencies": [
+        "002-transform-product-images-to-blob"
+      ],
+      "skills": [
+        {
+          "name": "migration-local-appsettings-azure-app-configuration",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "transform",
+      "id": "004-transform-runtime-secrets-to-key-vault",
+      "description": "Address Security.0003, \"Hardcoded sensitive data detected\", by removing verified runtime secrets from source.",
+      "reason": "The assessment identifies hardcoded sensitive data, including the JWT signing key.",
+      "requirements": "Move verified production JWT signing material and other genuine runtime credentials out of source into the approved Key Vault, using the approved workload identity. Rotate any exposed production credentials and document token/session effects. Keep deterministic test fixtures test-scoped; do not treat generated migration values or demo-only seed credentials as production secrets without verification. Confirm PublicApi's intended Azure host and Key Vault access before changing its runtime configuration. Preserve authentication contracts.",
+      "dependencies": [
+        "003-transform-web-settings-to-app-configuration"
+      ],
+      "skills": [
+        {
+          "name": "migration-azure-keyvault-secret",
+          "location": "builtin"
+        },
+        {
+          "name": "migration-managed-identity",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "security",
+      "id": "005-security-nuget-advisory-audit",
+      "description": "Audit and remediate vulnerable direct and transitive NuGet dependencies.",
+      "reason": "The rulebook requires an independent NuGet advisory audit; the AppCAT security results do not establish CVE coverage.",
+      "requirements": "Run an ecosystem-appropriate NuGet advisory audit for all ten projects, including direct and transitive dependencies. Preserve package-to-advisory evidence and severity; do not suppress findings. Upgrade vulnerable packages to minimum patched versions, document any required major-version changes and risks, rerun the same audit, and verify the full solution build and test suite. Do not claim a clean audit until its results have been reviewed.",
+      "dependencies": [
+        "004-transform-runtime-secrets-to-key-vault"
+      ],
+      "skills": [
+        {
+          "name": "validate-cves-and-fix",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-cloud",
+    "projectName": "eShopOnWeb",
+    "language": "dotnet",
+    "createdAt": "2026-12-15T10:46:31.843Z",
+    "version": "1.0"
+  }
+}
