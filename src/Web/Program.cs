@@ -32,22 +32,18 @@ else{
     if (string.IsNullOrEmpty(keyVaultEndpointValue))
     {
         throw new InvalidOperationException(
-            "AZURE_KEY_VAULT_ENDPOINT must be configured in this environment so SQL connection " +
-            "strings and the JWT signing key can be resolved from Azure Key Vault via Managed Identity.");
+            "AZURE_KEY_VAULT_ENDPOINT must be configured in this environment so the JWT signing " +
+            "key can be resolved from Azure Key Vault via Managed Identity.");
     }
     var credential = new ChainedTokenCredential(new AzureDeveloperCliCredential(), new DefaultAzureCredential());
     builder.Configuration.AddAzureKeyVault(new Uri(keyVaultEndpointValue), credential);
     Console.WriteLine($"Loaded configuration from Azure Key Vault endpoint '{keyVaultEndpointValue}'.");
-    builder.Services.AddDbContext<CatalogContext>(c =>
-    {
-        var connectionString = builder.Configuration[builder.Configuration["AZURE_SQL_CATALOG_CONNECTION_STRING_KEY"] ?? ""];
-        c.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure());
-    });
-    builder.Services.AddDbContext<AppIdentityDbContext>(options =>
-    {
-        var connectionString = builder.Configuration[builder.Configuration["AZURE_SQL_IDENTITY_CONNECTION_STRING_KEY"] ?? ""];
-        options.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure());
-    });
+
+    // Azure SQL Database connections authenticate via the same Managed Identity used everywhere
+    // else in Production - no SQL login/password is stored in Key Vault or any other
+    // configuration source for these connections (see AzureSqlConnectionStringFactory).
+    builder.Configuration["UseAzureSqlManagedIdentity"] = "true";
+    Microsoft.eShopWeb.Infrastructure.Dependencies.ConfigureServices(builder.Configuration, builder.Services);
 }
 
 builder.Services.AddCookieSettings();

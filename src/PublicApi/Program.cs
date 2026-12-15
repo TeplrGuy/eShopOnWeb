@@ -32,6 +32,14 @@ builder.Services.AddEndpoints();
 builder.Configuration.AddConfigurationFile("appsettings.test.json");
 builder.Logging.AddConsole();
 
+if (!builder.Environment.IsDevelopment() && builder.Environment.EnvironmentName != "Docker")
+{
+    // Azure SQL Database connections authenticate via Managed Identity (Microsoft Entra ID) - no
+    // SQL login or password is read from configuration for these connections (see
+    // AzureSqlConnectionStringFactory). Does not apply to the "Testing" environment, which short
+    // circuits to EF Core InMemory via UseOnlyInMemoryDatabase in appsettings.test.json.
+    builder.Configuration["UseAzureSqlManagedIdentity"] = "true";
+}
 Microsoft.eShopWeb.Infrastructure.Dependencies.ConfigureServices(builder.Configuration, builder.Services);
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()

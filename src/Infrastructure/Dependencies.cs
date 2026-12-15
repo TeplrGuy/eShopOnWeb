@@ -23,10 +23,33 @@ public static class Dependencies
          
             services.AddDbContext<AppIdentityDbContext>(options =>
                 options.UseInMemoryDatabase("Identity"));
+            return;
+        }
+
+        bool useAzureSqlManagedIdentity = bool.TryParse(configuration["UseAzureSqlManagedIdentity"], out var parsedUseManagedIdentity)
+            && parsedUseManagedIdentity;
+
+        if (useAzureSqlManagedIdentity)
+        {
+            // Azure SQL Database, authenticated via Microsoft Entra ID / Managed Identity. No SQL
+            // login or password is read from configuration, environment variables, or Key Vault
+            // for these connections - see AzureSqlConnectionStringFactory.
+            var catalogConnectionString = AzureSqlConnectionStringFactory.BuildManagedIdentityConnectionString(
+                configuration["AZURE_SQL_CATALOG_SERVER_FQDN"],
+                configuration["AZURE_SQL_CATALOG_DATABASE_NAME"]);
+            services.AddDbContext<CatalogContext>(c =>
+                c.UseSqlServer(catalogConnectionString, sqlOptions => sqlOptions.EnableRetryOnFailure()));
+
+            var identityConnectionString = AzureSqlConnectionStringFactory.BuildManagedIdentityConnectionString(
+                configuration["AZURE_SQL_IDENTITY_SERVER_FQDN"],
+                configuration["AZURE_SQL_IDENTITY_DATABASE_NAME"]);
+            services.AddDbContext<AppIdentityDbContext>(options =>
+                options.UseSqlServer(identityConnectionString, sqlOptions => sqlOptions.EnableRetryOnFailure()));
         }
         else
         {
-            // use real database
+            // Local development / Docker Compose only: a local SQL Server instance (LocalDB or the
+            // Docker Compose "sqlserver" container), never used against Azure SQL Database.
             // Requires LocalDB which can be installed with SQL Server Express 2016
             // https://www.microsoft.com/en-us/download/details.aspx?id=54284
             services.AddDbContext<CatalogContext>(c =>
